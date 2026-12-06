@@ -1,68 +1,35 @@
 import type {
   CircuitDiagnostic,
   MicrobitPinId,
+  MissionTheme,
   TerminalNode,
   WireConnection,
   WorkbenchMission,
 } from '../types/microbit';
 import { FRONT_Z, RING_PIN_X, RING_PIN_Y } from './parts';
 
+export const MISSION_THEME_META: Record<
+  MissionTheme,
+  { label: string; shortLabel: string; badgeClass: string }
+> = {
+  led: { label: 'LED・光の基本', shortLabel: 'LED・光', badgeClass: 'bg-rose-500/15 text-rose-300 border-rose-500/35' },
+  'sound-display': { label: '音・カラフル表示', shortLabel: '音・表示', badgeClass: 'bg-amber-400/15 text-amber-300 border-amber-400/35' },
+  motor: { label: 'モーター・動き', shortLabel: 'モーター', badgeClass: 'bg-sky-500/15 text-sky-300 border-sky-500/35' },
+  analog: { label: 'アナログ計測', shortLabel: 'アナログ', badgeClass: 'bg-teal-500/15 text-teal-300 border-teal-500/35' },
+  detect: { label: '検知センサー', shortLabel: '検知', badgeClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35' },
+  iot: { label: 'スマートIoT応用', shortLabel: 'IoT応用', badgeClass: 'bg-orange-500/15 text-orange-300 border-orange-500/35' },
+};
+
 /** micro:bit側の5つのワニ口クリップ端子 */
 export const MICROBIT_TERMINALS: TerminalNode[] = [
-  {
-    id: 'mb-p0',
-    label: 'micro:bit P0（信号・出力）',
-    shortLabel: 'P0',
-    owner: 'microbit',
-    position: [RING_PIN_X.p0, RING_PIN_Y, FRONT_Z + 0.14],
-    color: '#F5B700',
-    polarity: 'signal',
-  },
-  {
-    id: 'mb-p1',
-    label: 'micro:bit P1（信号・PWM）',
-    shortLabel: 'P1',
-    owner: 'microbit',
-    position: [RING_PIN_X.p1, RING_PIN_Y, FRONT_Z + 0.14],
-    color: '#F5B700',
-    polarity: 'signal',
-  },
-  {
-    id: 'mb-p2',
-    label: 'micro:bit P2（アナログ入力）',
-    shortLabel: 'P2',
-    owner: 'microbit',
-    position: [RING_PIN_X.p2, RING_PIN_Y, FRONT_Z + 0.14],
-    color: '#F5B700',
-    polarity: 'signal',
-  },
-  {
-    id: 'mb-3v',
-    label: 'micro:bit 3V（プラス電源）',
-    shortLabel: '3V',
-    owner: 'microbit',
-    position: [RING_PIN_X.v3, RING_PIN_Y, FRONT_Z + 0.14],
-    color: '#EF4444',
-    polarity: 'positive',
-  },
-  {
-    id: 'mb-gnd',
-    label: 'micro:bit GND（マイナス・0V）',
-    shortLabel: 'GND',
-    owner: 'microbit',
-    position: [RING_PIN_X.gnd, RING_PIN_Y, FRONT_Z + 0.14],
-    color: '#64748B',
-    polarity: 'negative',
-  },
+  { id: 'mb-p0', label: 'micro:bit P0（信号・出力）', shortLabel: 'P0', owner: 'microbit', position: [RING_PIN_X.p0, RING_PIN_Y, FRONT_Z + 0.14], color: '#F5B700', polarity: 'signal' },
+  { id: 'mb-p1', label: 'micro:bit P1（信号・PWM）', shortLabel: 'P1', owner: 'microbit', position: [RING_PIN_X.p1, RING_PIN_Y, FRONT_Z + 0.14], color: '#F5B700', polarity: 'signal' },
+  { id: 'mb-p2', label: 'micro:bit P2（アナログ入力）', shortLabel: 'P2', owner: 'microbit', position: [RING_PIN_X.p2, RING_PIN_Y, FRONT_Z + 0.14], color: '#F5B700', polarity: 'signal' },
+  { id: 'mb-3v', label: 'micro:bit 3V（プラス電源）', shortLabel: '3V', owner: 'microbit', position: [RING_PIN_X.v3, RING_PIN_Y, FRONT_Z + 0.14], color: '#EF4444', polarity: 'positive' },
+  { id: 'mb-gnd', label: 'micro:bit GND（マイナス・0V）', shortLabel: 'GND', owner: 'microbit', position: [RING_PIN_X.gnd, RING_PIN_Y, FRONT_Z + 0.14], color: '#64748B', polarity: 'negative' },
 ];
 
-export const MICROBIT_PIN_IDS: MicrobitPinId[] = [
-  'mb-p0',
-  'mb-p1',
-  'mb-p2',
-  'mb-3v',
-  'mb-gnd',
-];
+export const MICROBIT_PIN_IDS: MicrobitPinId[] = ['mb-p0', 'mb-p1', 'mb-p2', 'mb-3v', 'mb-gnd'];
 
 function buildAdjacency(wires: WireConnection[]): Map<string, Set<string>> {
   const adj = new Map<string, Set<string>>();
@@ -75,7 +42,7 @@ function buildAdjacency(wires: WireConnection[]): Map<string, Set<string>> {
   return adj;
 }
 
-function isDirectlyConnected(adj: Map<string, Set<string>>, a: string, b: string): boolean {
+function isConn(adj: Map<string, Set<string>>, a: string, b: string): boolean {
   if (a === b) return true;
   const visited = new Set<string>([a]);
   const queue = [a];
@@ -93,7 +60,7 @@ function isDirectlyConnected(adj: Map<string, Set<string>>, a: string, b: string
 }
 
 function checkPowerShorts(adj: Map<string, Set<string>>): CircuitDiagnostic | null {
-  if (isDirectlyConnected(adj, 'mb-3v', 'mb-gnd')) {
+  if (isConn(adj, 'mb-3v', 'mb-gnd')) {
     return {
       severity: 'danger',
       title: '危険！ショート（短絡）しています',
@@ -104,7 +71,7 @@ function checkPowerShorts(adj: Map<string, Set<string>>): CircuitDiagnostic | nu
     };
   }
   for (const pin of ['mb-p0', 'mb-p1', 'mb-p2'] as const) {
-    if (isDirectlyConnected(adj, pin, 'mb-gnd')) {
+    if (isConn(adj, pin, 'mb-gnd')) {
       const label = pin.replace('mb-', '').toUpperCase();
       return {
         severity: 'danger',
@@ -115,7 +82,7 @@ function checkPowerShorts(adj: Map<string, Set<string>>): CircuitDiagnostic | nu
         shortCircuit: true,
       };
     }
-    if (isDirectlyConnected(adj, pin, 'mb-3v')) {
+    if (isConn(adj, pin, 'mb-3v')) {
       const label = pin.replace('mb-', '').toUpperCase();
       return {
         severity: 'danger',
@@ -130,11 +97,253 @@ function checkPowerShorts(adj: Map<string, Set<string>>): CircuitDiagnostic | nu
   return null;
 }
 
+/** 汎用3本線モジュールバリデータ (SIG + VCC + GND) */
+function make3PinValidator(opts: {
+  sigId: string;
+  vccId: string;
+  gndId: string;
+  expectedPin: MicrobitPinId;
+  name: string;
+  okTitle: string;
+  okMsg: string;
+  okTip: string;
+}): (wires: WireConnection[]) => CircuitDiagnostic {
+  const pinLabel = opts.expectedPin.replace('mb-', '').toUpperCase();
+  return (wires) => {
+    const adj = buildAdjacency(wires);
+    const shortErr = checkPowerShorts(adj);
+    if (shortErr) return shortErr;
+    if (wires.length === 0) {
+      return {
+        severity: 'incomplete',
+        title: `${opts.name}の3本を配線しよう`,
+        message: `${pinLabel}→信号、3V→VCC、GND→GND の3本をつなごう！`,
+        canRun: false,
+      };
+    }
+    if (isConn(adj, 'mb-3v', opts.gndId) || isConn(adj, 'mb-gnd', opts.vccId)) {
+      return {
+        severity: 'danger',
+        title: '危険！電源の＋（VCC）と−（GND）が逆です',
+        message: `${opts.name}の電源を逆につなぐと内部回路が故障します！`,
+        tip: 'VCCは「3V」へ、GNDは「GND」へつなぎ直そう。',
+        canRun: false,
+        reversePolarity: true,
+      };
+    }
+    const pwrOk = isConn(adj, 'mb-3v', opts.vccId) && isConn(adj, 'mb-gnd', opts.gndId);
+    const sigOk = isConn(adj, opts.expectedPin, opts.sigId);
+    if (pwrOk && sigOk) {
+      return { severity: 'ok', title: opts.okTitle, message: opts.okMsg, tip: opts.okTip, canRun: true };
+    }
+    const otherPins = (['mb-p0', 'mb-p1', 'mb-p2'] as const).filter((p) => p !== opts.expectedPin);
+    if (pwrOk && otherPins.some((p) => isConn(adj, p, opts.sigId))) {
+      return {
+        severity: 'warning',
+        title: `信号ピンを ${pinLabel} に合わせよう`,
+        message: `今回のプログラムは「${pinLabel}」で${opts.name}を制御しています。`,
+        tip: `信号ケーブルを ${pinLabel} につなぎ替えよう！`,
+        canRun: false,
+      };
+    }
+    return {
+      severity: 'incomplete',
+      title: '3本すべてをつなぎ切ろう',
+      message: `${pinLabel}→信号、3V→VCC、GND→GND の3本を確認してね！`,
+      canRun: false,
+    };
+  };
+}
+
+/** 汎用「3本線センサー＋2本線出力モジュール」バリデータ */
+function makeSensorActuatorValidator(opts: {
+  sensorName: string;
+  actuatorName: string;
+  sSig: string;
+  sVcc: string;
+  sGnd: string;
+  sPin: MicrobitPinId;
+  aPos: string;
+  aNeg: string;
+  aPin: MicrobitPinId;
+  okTitle: string;
+  okMsg: string;
+  okTip: string;
+  reversibleSensorPower?: boolean;
+}): (wires: WireConnection[]) => CircuitDiagnostic {
+  const sLabel = opts.sPin.replace('mb-', '').toUpperCase();
+  const aLabel = opts.aPin.replace('mb-', '').toUpperCase();
+  return (wires) => {
+    const adj = buildAdjacency(wires);
+    const shortErr = checkPowerShorts(adj);
+    if (shortErr) return shortErr;
+    if (wires.length === 0) {
+      return {
+        severity: 'incomplete',
+        title: `${opts.sensorName}と${opts.actuatorName}の5本をつなごう`,
+        message: `${opts.sensorName}（${sLabel}/3V/GND）と ${opts.actuatorName}（${aLabel}/GND）をつなごう！`,
+        canRun: false,
+      };
+    }
+    const sensorReversed =
+      !opts.reversibleSensorPower &&
+      (isConn(adj, 'mb-3v', opts.sGnd) || isConn(adj, 'mb-gnd', opts.sVcc));
+    const actuatorReversed =
+      isConn(adj, opts.aPin, opts.aNeg) && isConn(adj, 'mb-gnd', opts.aPos);
+    if (sensorReversed || actuatorReversed) {
+      return {
+        severity: 'danger',
+        title: 'プラスとマイナスが逆の部品があります',
+        message: `${opts.sensorName}のVCC/GND または ${opts.actuatorName}の(+)/(-) が逆接続です。`,
+        tip: `VCCは3V、${opts.actuatorName}(+)は${aLabel}、GND系はすべてGNDへ！`,
+        canRun: false,
+        reversePolarity: true,
+      };
+    }
+    const sPowerOk = opts.reversibleSensorPower
+      ? (isConn(adj, 'mb-3v', opts.sVcc) && isConn(adj, 'mb-gnd', opts.sGnd)) ||
+        (isConn(adj, 'mb-3v', opts.sGnd) && isConn(adj, 'mb-gnd', opts.sVcc))
+      : isConn(adj, 'mb-3v', opts.sVcc) && isConn(adj, 'mb-gnd', opts.sGnd);
+    const sensorOk = sPowerOk && isConn(adj, opts.sPin, opts.sSig);
+    const actOk = isConn(adj, opts.aPin, opts.aPos) && isConn(adj, 'mb-gnd', opts.aNeg);
+    if (sensorOk && actOk) {
+      return { severity: 'ok', title: opts.okTitle, message: opts.okMsg, tip: opts.okTip, canRun: true };
+    }
+    return {
+      severity: 'incomplete',
+      title: sensorOk
+        ? `${opts.sensorName}OK！次は${opts.actuatorName}をつなごう`
+        : actOk
+          ? `${opts.actuatorName}OK！次は${opts.sensorName}をつなごう`
+          : '5本の配線を完成させよう',
+      message: `${opts.sensorName}（${sLabel}/3V/GND）と ${opts.actuatorName}（${aLabel}/GND）を確認してね！`,
+      canRun: false,
+    };
+  };
+}
+
+/** 汎用「無極性2本スイッチ＋有極性2本出力」バリデータ */
+function makeSwitchOutputValidator(opts: {
+  swName: string;
+  outName: string;
+  swA: string;
+  swB: string;
+  swPin: MicrobitPinId;
+  outPos: string;
+  outNeg: string;
+  outPin: MicrobitPinId;
+  okTitle: string;
+  okMsg: string;
+  okTip: string;
+}): (wires: WireConnection[]) => CircuitDiagnostic {
+  const swLabel = opts.swPin.replace('mb-', '').toUpperCase();
+  const outLabel = opts.outPin.replace('mb-', '').toUpperCase();
+  return (wires) => {
+    const adj = buildAdjacency(wires);
+    const shortErr = checkPowerShorts(adj);
+    if (shortErr) return shortErr;
+    if (wires.length === 0) {
+      return {
+        severity: 'incomplete',
+        title: `${opts.swName}と${opts.outName}の4本をつなごう`,
+        message: `${opts.swName}（${swLabel}とGND・向きなし）と ${opts.outName}（${outLabel}とGND）をつなごう！`,
+        canRun: false,
+      };
+    }
+    if (isConn(adj, opts.outPin, opts.outNeg) && isConn(adj, 'mb-gnd', opts.outPos)) {
+      return {
+        severity: 'warning',
+        title: `${opts.outName}の向き（＋/−）が逆です`,
+        message: `${opts.outName}(+) を ${outLabel} に、(-) を GND につなぎ直そう！`,
+        canRun: false,
+        reversePolarity: true,
+      };
+    }
+    const swOk =
+      (isConn(adj, opts.swPin, opts.swA) && isConn(adj, 'mb-gnd', opts.swB)) ||
+      (isConn(adj, opts.swPin, opts.swB) && isConn(adj, 'mb-gnd', opts.swA));
+    const outOk = isConn(adj, opts.outPin, opts.outPos) && isConn(adj, 'mb-gnd', opts.outNeg);
+    if (swOk && outOk) {
+      return { severity: 'ok', title: opts.okTitle, message: opts.okMsg, tip: opts.okTip, canRun: true };
+    }
+    return {
+      severity: 'incomplete',
+      title: swOk ? `${opts.swName}OK！次は${opts.outName}をつなごう` : outOk ? `${opts.outName}OK！次は${opts.swName}をつなごう` : '4本の配線を完成させよう',
+      message: `${opts.swName}＝${swLabel}とGND、${opts.outName}＝${outLabel}(+)とGND(-) を確認してね！`,
+      canRun: false,
+    };
+  };
+}
+
+/** 汎用「3本線センサー＋3本線サーボ」バリデータ */
+function makeSensorServoValidator(opts: {
+  sensorName: string;
+  sSig: string;
+  sVcc: string;
+  sGnd: string;
+  sPin: MicrobitPinId;
+  svSig: string;
+  svVcc: string;
+  svGnd: string;
+  svPin: MicrobitPinId;
+  okTitle: string;
+  okMsg: string;
+  okTip: string;
+  reversibleSensorPower?: boolean;
+}): (wires: WireConnection[]) => CircuitDiagnostic {
+  const sLabel = opts.sPin.replace('mb-', '').toUpperCase();
+  const svLabel = opts.svPin.replace('mb-', '').toUpperCase();
+  return (wires) => {
+    const adj = buildAdjacency(wires);
+    const shortErr = checkPowerShorts(adj);
+    if (shortErr) return shortErr;
+    if (wires.length === 0) {
+      return {
+        severity: 'incomplete',
+        title: `${opts.sensorName}とサーボの6本をつなごう`,
+        message: `3VとGNDは両方の部品で共有（分岐接続）できます！`,
+        canRun: false,
+      };
+    }
+    const rev =
+      (!opts.reversibleSensorPower && (isConn(adj, 'mb-3v', opts.sGnd) || isConn(adj, 'mb-gnd', opts.sVcc))) ||
+      isConn(adj, 'mb-3v', opts.svGnd) ||
+      isConn(adj, 'mb-gnd', opts.svVcc);
+    if (rev) {
+      return {
+        severity: 'danger',
+        title: '危険！電源のVCCとGNDが逆です',
+        message: '両方のVCCを「3V」へ、両方のGNDを「GND」へつなぎ直そう！',
+        canRun: false,
+        reversePolarity: true,
+      };
+    }
+    const sPwr = opts.reversibleSensorPower
+      ? (isConn(adj, 'mb-3v', opts.sVcc) && isConn(adj, 'mb-gnd', opts.sGnd)) ||
+        (isConn(adj, 'mb-3v', opts.sGnd) && isConn(adj, 'mb-gnd', opts.sVcc))
+      : isConn(adj, 'mb-3v', opts.sVcc) && isConn(adj, 'mb-gnd', opts.sGnd);
+    const sOk = sPwr && isConn(adj, opts.sPin, opts.sSig);
+    const svOk = isConn(adj, 'mb-3v', opts.svVcc) && isConn(adj, 'mb-gnd', opts.svGnd) && isConn(adj, opts.svPin, opts.svSig);
+    if (sOk && svOk) {
+      return { severity: 'ok', title: opts.okTitle, message: opts.okMsg, tip: opts.okTip, canRun: true };
+    }
+    return {
+      severity: 'incomplete',
+      title: sOk ? `${opts.sensorName}OK！次はサーボをつなごう` : svOk ? `サーボOK！次は${opts.sensorName}をつなごう` : '6本の配線を完成させよう',
+      message: `${opts.sensorName}（${sLabel}/3V/GND）＋ サーボ（${svLabel}/3V/GND）をつなごう！`,
+      canRun: false,
+    };
+  };
+}
+
 export const WORKBENCH_MISSIONS: WorkbenchMission[] = [
-  // ======================== M1: LED + 220Ω RESISTOR ========================
+  // =========================================================================
+  // テーマA：LED・光の基本（M1〜M5）
+  // =========================================================================
   {
     id: 'mission-led',
     number: 1,
+    theme: 'led',
     title: 'LEDを安全に光らせよう',
     shortTitle: '赤色LED+抵抗',
     goal: '抵抗をはさんで赤色LEDを点灯！',
@@ -142,29 +351,25 @@ export const WORKBENCH_MISSIONS: WorkbenchMission[] = [
     rigKind: 'led-resistor',
     description:
       'P0ピンから電気を出し、220Ωの保護抵抗を通って赤色LEDを安全に光らせよう。LEDの長い足（＋）と短い足（−）の向きに注意！',
-    steps: [
-      'P0 → 抵抗（左）をつなぐ',
-      '抵抗（右） → LED（＋ 長い足）をつなぐ',
-      'LED（− 短い足） → GND をつないで「実行」！',
-    ],
+    steps: ['P0 → 抵抗（左）をつなぐ', '抵抗（右） → LED（＋ 長い足）をつなぐ', 'LED（− 短い足） → GND をつないで「実行」！'],
     caution: '保護抵抗（220Ω）を飛ばして直結すると、電流が流れすぎてLEDがこわれてしまいます。',
     realParts: [
       { name: 'micro:bit V2 本体', qty: '1台' },
       { name: '5mm 赤色LED', qty: '1個', note: '長い足が＋（アノード）' },
-      { name: 'カーボン抵抗 220Ω', qty: '1本', note: '色帯：赤・赤・茶・金（330ΩでもOK）' },
-      { name: 'ワニ口クリップ（またはブレッドボード＋ジャンパー線）', qty: '3本' },
+      { name: 'カーボン抵抗 220Ω', qty: '1本', note: '色帯：赤・赤・茶・金' },
+      { name: 'ワニ口クリップ / ジャンパー線', qty: '3本' },
     ],
     realSteps: [
-      '必ずUSBケーブルや電池を外した状態で配線しよう',
-      '抵抗の片方をP0へ、もう片方をLEDの長い足（＋）につなごう',
-      'LEDの短い足（−）をGNDにつなぎ、MakeCodeのプログラムを書き込んで完成！',
+      '必ずUSB・電池を外した状態で配線しよう',
+      'P0 → 220Ω抵抗 → LEDの長い足（＋）の順に直列でつなごう',
+      'LEDの短い足（−）をGNDにつなぎ、MakeCodeを書き込んで点灯！',
     ],
     makecodeBlocks: [
       'ずっと {',
       '  デジタルで出力する 端子 [P0] 値 [1]',
-      '  一時停止（ミリ秒）[1000]',
+      '  一時停止 [1000]',
       '  デジタルで出力する 端子 [P0] 値 [0]',
-      '  一時停止（ミリ秒）[1000]',
+      '  一時停止 [1000]',
       '}',
     ],
     externalTerminals: [
@@ -183,128 +388,63 @@ export const WORKBENCH_MISSIONS: WorkbenchMission[] = [
       const shortErr = checkPowerShorts(adj);
       if (shortErr) return shortErr;
       if (wires.length === 0) {
-        return {
-          severity: 'incomplete',
-          title: 'まだ配線がありません',
-          message: 'micro:bit の P0 と GND、抵抗、LED をケーブルでつないでみよう！',
-          tip: '丸い端子をクリック → つなぎ先の端子をクリックで配線できます。',
-          canRun: false,
-        };
+        return { severity: 'incomplete', title: 'まだ配線がありません', message: 'P0・抵抗・LED・GNDを1本道でつないでみよう！', canRun: false };
       }
-      const sourcePin =
-        isDirectlyConnected(adj, 'mb-p0', 'res-a') ||
-        isDirectlyConnected(adj, 'mb-p0', 'res-b') ||
-        isDirectlyConnected(adj, 'mb-p0', 'led-pos') ||
-        isDirectlyConnected(adj, 'mb-p0', 'led-neg')
+      const src =
+        isConn(adj, 'mb-p0', 'res-a') || isConn(adj, 'mb-p0', 'res-b') || isConn(adj, 'mb-p0', 'led-pos') || isConn(adj, 'mb-p0', 'led-neg')
           ? 'mb-p0'
-          : isDirectlyConnected(adj, 'mb-3v', 'res-a') ||
-              isDirectlyConnected(adj, 'mb-3v', 'res-b') ||
-              isDirectlyConnected(adj, 'mb-3v', 'led-pos') ||
-              isDirectlyConnected(adj, 'mb-3v', 'led-neg')
+          : isConn(adj, 'mb-3v', 'res-a') || isConn(adj, 'mb-3v', 'res-b') || isConn(adj, 'mb-3v', 'led-pos') || isConn(adj, 'mb-3v', 'led-neg')
             ? 'mb-3v'
             : null;
-
-      if (sourcePin && isDirectlyConnected(adj, sourcePin, 'led-pos') && isDirectlyConnected(adj, 'led-neg', 'mb-gnd')) {
-        return {
-          severity: 'danger',
-          title: '過電流警告！保護抵抗が入っていません',
-          message: 'LEDを直接つなぐと電流が流れすぎて、LEDが焼き切れてしまいます！',
-          tip: '必ず途中に「220Ω抵抗」をはさんで直列（1本道）につなごう。',
-          canRun: false,
-          overcurrent: true,
-        };
+      if (src && isConn(adj, src, 'led-pos') && isConn(adj, 'led-neg', 'mb-gnd')) {
+        return { severity: 'danger', title: '過電流警告！保護抵抗が入っていません', message: 'LEDを直接つなぐと焼き切れてしまいます！', tip: '途中に「220Ω抵抗」をはさもう。', canRun: false, overcurrent: true };
       }
-
-      const checkSeries = (src: string, forward: boolean) => {
-        const firstLed = forward ? 'led-pos' : 'led-neg';
-        const secondLed = forward ? 'led-neg' : 'led-pos';
-        const pathBefore =
-          (isDirectlyConnected(adj, src, 'res-a') && isDirectlyConnected(adj, 'res-b', firstLed) && isDirectlyConnected(adj, secondLed, 'mb-gnd')) ||
-          (isDirectlyConnected(adj, src, 'res-b') && isDirectlyConnected(adj, 'res-a', firstLed) && isDirectlyConnected(adj, secondLed, 'mb-gnd'));
-        const pathAfter =
-          (isDirectlyConnected(adj, src, firstLed) && isDirectlyConnected(adj, secondLed, 'res-a') && isDirectlyConnected(adj, 'res-b', 'mb-gnd')) ||
-          (isDirectlyConnected(adj, src, firstLed) && isDirectlyConnected(adj, secondLed, 'res-b') && isDirectlyConnected(adj, 'res-a', 'mb-gnd'));
-        return pathBefore || pathAfter;
+      const checkSeries = (s: string, fwd: boolean) => {
+        const a = fwd ? 'led-pos' : 'led-neg';
+        const b = fwd ? 'led-neg' : 'led-pos';
+        return (
+          (isConn(adj, s, 'res-a') && isConn(adj, 'res-b', a) && isConn(adj, b, 'mb-gnd')) ||
+          (isConn(adj, s, 'res-b') && isConn(adj, 'res-a', a) && isConn(adj, b, 'mb-gnd')) ||
+          (isConn(adj, s, a) && isConn(adj, b, 'res-a') && isConn(adj, 'res-b', 'mb-gnd')) ||
+          (isConn(adj, s, a) && isConn(adj, b, 'res-b') && isConn(adj, 'res-a', 'mb-gnd'))
+        );
       };
-
-      if (sourcePin && (checkSeries(sourcePin, false) || (isDirectlyConnected(adj, sourcePin, 'led-neg') && isDirectlyConnected(adj, 'led-pos', 'mb-gnd')))) {
-        return {
-          severity: 'warning',
-          title: 'LEDの向き（極性）が逆です！',
-          message: 'LEDは「＋（長い足）」から「−（短い足）」へしか電流が流れません。',
-          tip: 'LED(+) を P0側、LED(-) を GND側 につなぎ直してみよう！',
-          canRun: false,
-          reversePolarity: true,
-        };
+      if (src && (checkSeries(src, false) || (isConn(adj, src, 'led-neg') && isConn(adj, 'led-pos', 'mb-gnd')))) {
+        return { severity: 'warning', title: 'LEDの向き（極性）が逆です！', message: 'LED(+)をP0側、LED(-)をGND側につなぎ直そう。', canRun: false, reversePolarity: true };
       }
       if (checkSeries('mb-p0', true)) {
-        return {
-          severity: 'ok',
-          title: '完璧な安全回路です！',
-          message: 'P0 → 220Ω抵抗 → LED(+) → LED(-) → GND の1本道がつながりました！',
-          tip: '「実行」を押して赤色LEDを光らせてみよう！',
-          canRun: true,
-        };
+        return { severity: 'ok', title: '完璧な安全回路です！', message: 'P0 → 220Ω抵抗 → LED → GND の直列回路が完成！', tip: '「実行」を押して赤色LEDを光らせよう！', canRun: true };
       }
       if (checkSeries('mb-3v', true)) {
-        return {
-          severity: 'warning',
-          title: 'おしい！3Vではなく P0 につなごう',
-          message: '3Vにつなぐと常時点灯になり、プログラムで点滅コントロールできません。',
-          tip: '3Vのケーブルを外して「P0」につなぎ替えよう！',
-          canRun: false,
-        };
+        return { severity: 'warning', title: 'おしい！3Vではなく P0 につなごう', message: 'プログラムで点滅させるためP0につなぎ替えよう！', canRun: false };
       }
-      return {
-        severity: 'incomplete',
-        title: '回路がまだつながり切っていません',
-        message: 'P0 から 抵抗 と LED を通って GND に戻る「1つの輪っか」を作ろう！',
-        canRun: false,
-      };
+      return { severity: 'incomplete', title: '回路がまだつながり切っていません', message: 'P0 → 抵抗 → LED(+) → LED(-) → GND の1本道を作ろう！', canRun: false };
     },
   },
 
-  // ======================== M2: 3-COLOR TRAFFIC LIGHT ========================
   {
     id: 'mission-traffic',
     number: 2,
+    theme: 'led',
     title: '信号機（赤・黄・緑）を作ろう',
     shortTitle: '3色 信号機',
     goal: '3つのピンと共通GNDで信号機を制御！',
     difficulty: '初級',
     rigKind: 'traffic-light',
-    description:
-      'P0（赤）・P1（黄）・P2（緑）の3つの出力ピンを信号機モジュール（抵抗内蔵）につないで、本物の信号機みたいに順番に光らせよう！',
-    steps: [
-      'P0 → 赤LED（R）、P1 → 黄LED（Y）、P2 → 緑LED（G）をつなぐ',
-      '信号機の共通 GND → micro:bit の GND をつなぐ',
-      '「実行」で青→黄→赤の自動チェンジを体験しよう！',
-    ],
-    caution: '3つのLEDのマイナス側を1本にまとめた「コモンGND」は、電子工作でよく使う超重要テクニックです！',
+    description: 'P0（赤）・P1（黄）・P2（緑）の3ピンと共通GNDをつないで、日本の信号機のように順番に点灯させよう！',
+    steps: ['P0→赤(R)、P1→黄(Y)、P2→緑(G) をつなぐ', '信号機の共通GND → micro:bit GND をつなぐ', '「実行」で青→黄→赤の自動サイクルを確認！'],
+    caution: '3つのLEDのマイナス極を1本にまとめる「コモンGND」は電子工作の基本ワザです！',
     realParts: [
-      { name: 'micro:bit V2 本体 + エッジコネクタ拡張ボード', qty: '1セット' },
-      { name: 'LED（赤・黄・緑）各1個 ＋ 220Ω抵抗 ×3本', qty: '各3個', note: 'または信号機モジュール×1' },
-      { name: 'ブレッドボード＆ジャンパー線', qty: '4本以上' },
+      { name: 'micro:bit V2 + 拡張ボード', qty: '1セット' },
+      { name: '信号機LEDモジュール（または赤黄緑LED+220Ω抵抗×3）', qty: '1セット' },
+      { name: 'ジャンパー線', qty: '4本' },
     ],
-    realSteps: [
-      'ブレッドボードのマイナス（青ライン）に3つのLEDの短い足（−）をまとめてつなごう',
-      '各LEDの長い足（＋）に220Ω抵抗をつなぎ、赤=P0・黄=P1・緑=P2 へ配線しよう',
-      '青ライン（共通マイナス）を micro:bit の GND に1本つなげば完成！',
-    ],
-    makecodeBlocks: [
-      'ずっと {',
-      '  デジタル出力 P2=1, P1=0, P0=0  // 青（緑）点灯',
-      '  一時停止 [3000]',
-      '  デジタル出力 P2=0, P1=1, P0=0  // 黄点灯',
-      '  一時停止 [1000]',
-      '  デジタル出力 P2=0, P1=0, P0=1  // 赤点灯',
-      '  一時停止 [3000]',
-      '}',
-    ],
+    realSteps: ['3つのLEDの短い足（−）をブレッドボードの青ラインにまとめよう', '赤→P0、黄→P1、緑→P2 へ220Ω抵抗経由で接続しよう', '青ラインを micro:bit GND につなげば完成！'],
+    makecodeBlocks: ['ずっと {', '  出力 P2=1, P1=0, P0=0; 一時停止 [3000] // 青', '  出力 P2=0, P1=1, P0=0; 一時停止 [1000] // 黄', '  出力 P2=0, P1=0, P0=1; 一時停止 [3000] // 赤', '}'],
     externalTerminals: [
-      { id: 'tf-r', label: '信号機 赤LED (R)', shortLabel: '赤(R)', owner: 'traffic', position: [-1.35, -3.25, 0.72], color: '#EF4444', polarity: 'positive' },
-      { id: 'tf-y', label: '信号機 黄LED (Y)', shortLabel: '黄(Y)', owner: 'traffic', position: [-0.45, -3.25, 0.72], color: '#FACC15', polarity: 'positive' },
-      { id: 'tf-g', label: '信号機 緑LED (G)', shortLabel: '緑(G)', owner: 'traffic', position: [0.45, -3.25, 0.72], color: '#10B981', polarity: 'positive' },
+      { id: 'tf-r', label: '信号機 赤(R)', shortLabel: '赤(R)', owner: 'traffic', position: [-1.35, -3.25, 0.72], color: '#EF4444', polarity: 'positive' },
+      { id: 'tf-y', label: '信号機 黄(Y)', shortLabel: '黄(Y)', owner: 'traffic', position: [-0.45, -3.25, 0.72], color: '#FACC15', polarity: 'positive' },
+      { id: 'tf-g', label: '信号機 緑(G)', shortLabel: '緑(G)', owner: 'traffic', position: [0.45, -3.25, 0.72], color: '#10B981', polarity: 'positive' },
       { id: 'tf-gnd', label: '信号機 共通GND', shortLabel: '共通GND', owner: 'traffic', position: [1.45, -3.25, 0.72], color: '#64748B', polarity: 'negative' },
     ],
     sampleWires: [
@@ -317,92 +457,33 @@ export const WORKBENCH_MISSIONS: WorkbenchMission[] = [
       const adj = buildAdjacency(wires);
       const shortErr = checkPowerShorts(adj);
       if (shortErr) return shortErr;
-      if (wires.length === 0) {
-        return {
-          severity: 'incomplete',
-          title: '3色LEDと共通GNDの4本をつなごう',
-          message: 'P0→赤(R)、P1→黄(Y)、P2→緑(G)、GND→共通GND をつなごう！',
-          canRun: false,
-        };
-      }
-      if (isDirectlyConnected(adj, 'mb-3v', 'tf-gnd')) {
-        return {
-          severity: 'danger',
-          title: '共通GNDが3Vにつながっています！',
-          message: '共通GNDはマイナス極なので「GND」につなぐ必要があります。',
-          canRun: false,
-          reversePolarity: true,
-        };
-      }
-      const rOk = isDirectlyConnected(adj, 'mb-p0', 'tf-r');
-      const yOk = isDirectlyConnected(adj, 'mb-p1', 'tf-y');
-      const gOk = isDirectlyConnected(adj, 'mb-p2', 'tf-g');
-      const gndOk = isDirectlyConnected(adj, 'mb-gnd', 'tf-gnd');
-
-      if (rOk && yOk && gOk && gndOk) {
-        return {
-          severity: 'ok',
-          title: '3色信号機が完璧につながりました！',
-          message: '3つの出力ピンと共通GNDの配線OK！',
-          tip: '「実行」を押すと信号機が自動で切り替わり、手動ボタンでも試せるよ！',
-          canRun: true,
-        };
-      }
-      if (!gndOk && (rOk || yOk || gOk)) {
-        return {
-          severity: 'incomplete',
-          title: 'あと共通GNDをつなごう！',
-          message: '電気が戻る道がないとLEDは光りません。共通GND → micro:bit GND をつなごう！',
-          canRun: false,
-        };
-      }
-      return {
-        severity: 'incomplete',
-        title: '4本すべてをつなぎ切ろう',
-        message: 'P0→赤(R)、P1→黄(Y)、P2→緑(G)、GND→共通GND をチェックしてね！',
-        canRun: false,
-      };
+      if (isConn(adj, 'mb-3v', 'tf-gnd')) return { severity: 'danger', title: '共通GNDが3Vにつながっています！', message: '共通GNDはGNDにつなごう。', canRun: false, reversePolarity: true };
+      const ok = isConn(adj, 'mb-p0', 'tf-r') && isConn(adj, 'mb-p1', 'tf-y') && isConn(adj, 'mb-p2', 'tf-g') && isConn(adj, 'mb-gnd', 'tf-gnd');
+      if (ok) return { severity: 'ok', title: '3色信号機が完璧につながりました！', message: '3つの出力ピンと共通GNDの配線OK！', tip: '「実行」で青→黄→赤の切り替えを試そう！', canRun: true };
+      return { severity: 'incomplete', title: '4本すべてをつなぎ切ろう', message: 'P0→赤(R)、P1→黄(Y)、P2→緑(G)、GND→共通GND を確認してね！', canRun: false };
     },
   },
 
-  // ======================== M3: EXTERNAL TACTILE BUTTON + LED ========================
   {
     id: 'mission-ext-button',
     number: 3,
+    theme: 'led',
     title: '外部ボタンでLEDをオン/オフ！',
     shortTitle: '外部スイッチ',
     goal: '手元スイッチ入力でLEDを光らせよう',
     difficulty: '初級',
     rigKind: 'ext-button-led',
-    description:
-      '外部の押しボタンスイッチ（P1入力）と外部LED（P0出力）をつなごう。ボタンを押すとP1とGNDがつながり、プログラムが反応してLEDが光るよ！',
-    steps: [
-      '外部スイッチの片方を P1、もう片方を GND につなぐ（向きなし！）',
-      '外部LEDの LED(+) → P0、LED(-) → GND につなぐ',
-      '「実行」して3Dスイッチ（またはパネルのボタン）を押してみよう！',
-    ],
-    caution: '押しボタンスイッチにはプラス・マイナスの向き（極性）がありません。内部プルアップ機能を使うと抵抗なしでも安全に読み取れます！',
+    description: '外部タクトスイッチ（P1入力）と外部LED（P0出力）をつなごう。ボタンを押すとLEDが連動して光るよ！',
+    steps: ['外部スイッチの両足を P1 と GND につなぐ（向きなし）', 'LED(+)→P0、LED(-)→GND につなぐ', '「実行」して3Dボタン（またはパネル）を押してみよう！'],
+    caution: '押しボタンスイッチには極性（＋/−）がなく、どちら向きにつないでも動きます！',
     realParts: [
       { name: 'micro:bit V2 本体', qty: '1台' },
-      { name: 'タクトスイッチ（押しボタン）', qty: '1個', note: '向きはどちらでもOK' },
-      { name: '抵抗内蔵LEDモジュール（またはLED＋220Ω抵抗）', qty: '1個' },
-      { name: 'ワニ口クリップ / ジャンパー線', qty: '4本' },
+      { name: 'タクトスイッチ（押しボタン）', qty: '1個' },
+      { name: '抵抗内蔵LEDモジュール', qty: '1個' },
+      { name: 'ジャンパー線', qty: '4本' },
     ],
-    realSteps: [
-      'MakeCodeの「最初だけ」で「端子P1のプルアップを設定する（up）」を入れておこう',
-      'ボタンの2本の足をそれぞれ P1 と GND に接続しよう',
-      'ボタンが押されると P1 の読み取り値が「0」になるので、そのとき P0 を「1」にしてLEDを点灯！',
-    ],
-    makecodeBlocks: [
-      '最初だけ { 端子 [P1] のプル設定 [up] }',
-      'ずっと {',
-      '  もし (デジタルで読み取る 端子 [P1] = 0) なら {',
-      '    デジタルで出力する 端子 [P0] 値 [1]',
-      '  } でなければ {',
-      '    デジタルで出力する 端子 [P0] 値 [0]',
-      '  }',
-      '}',
-    ],
+    realSteps: ['最初だけ「端子P1のプルアップ設定(up)」を入れよう', 'ボタンをP1とGNDへ、LEDをP0(+)とGND(-)へ接続しよう', 'ボタンを押すとP1が「0」になるのでP0を「1」にして点灯！'],
+    makecodeBlocks: ['最初だけ { 端子 [P1] のプル設定 [up] }', 'ずっと {', '  もし (デジタル読取 [P1] = 0) なら { デジタル出力 [P0]=1 }', '  でなければ { デジタル出力 [P0]=0 }', '}'],
     externalTerminals: [
       { id: 'sw-a', label: '外部ボタン（左足）', shortLabel: 'SW左', owner: 'ext-button', position: [-1.55, -3.25, 0.72], color: '#38BDF8', polarity: 'neutral' },
       { id: 'sw-b', label: '外部ボタン（右足）', shortLabel: 'SW右', owner: 'ext-button', position: [-0.55, -3.25, 0.72], color: '#64748B', polarity: 'neutral' },
@@ -415,87 +496,141 @@ export const WORKBENCH_MISSIONS: WorkbenchMission[] = [
       { from: 'mb-p0', to: 'bled-pos', color: '#10B981' },
       { from: 'mb-gnd', to: 'bled-neg', color: '#334155' },
     ],
+    validate: makeSwitchOutputValidator({
+      swName: '外部スイッチ',
+      outName: 'LED',
+      swA: 'sw-a',
+      swB: 'sw-b',
+      swPin: 'mb-p1',
+      outPos: 'bled-pos',
+      outNeg: 'bled-neg',
+      outPin: 'mb-p0',
+      okTitle: '入力スイッチ＆出力LED回路が完成！',
+      okMsg: '外部ボタン（P1）を押すとLED（P0）が連動して光ります！',
+      okTip: '「実行」を押してからスイッチを押してみよう！',
+    }),
+  },
+
+  {
+    id: 'mission-parallel-leds',
+    number: 4,
+    theme: 'led',
+    title: 'LEDを2個「並列」で明るく光らせよう',
+    shortTitle: '並列 2個LED',
+    goal: '1つのP0ピンから2個のLEDへ分岐！',
+    difficulty: '初級',
+    rigKind: 'parallel-leds',
+    description: '抵抗内蔵の赤LEDと青LEDを、どちらも同じ「P0」と「GND」に並列接続しよう。1つのピンで2つのライトを同時に明るく点けられるよ！',
+    steps: ['P0 → 左LED(+) と 右LED(+) の両方をつなぐ', 'GND → 左LED(-) と 右LED(-) の両方をつなぐ', '「実行」して2つのLEDが同時に明るく光るのを見よう！'],
+    caution: '並列つなぎでは同じ電圧（約3V）が両方のLEDにかかるため、それぞれに保護抵抗を入れておくと両方とも均等に明るく光ります！',
+    realParts: [
+      { name: 'micro:bit V2 本体', qty: '1台' },
+      { name: '赤色LED・青色LED ＋ 220Ω抵抗 ×2本', qty: '各2個' },
+      { name: 'ブレッドボード＆ジャンパー線', qty: '4本' },
+    ],
+    realSteps: ['2つのLEDそれぞれに220Ω抵抗を1本ずつ直列につけよう', '2組の＋側をまとめて P0 へ、−側をまとめて GND へ並列接続しよう', 'P0を「1」にすると2個同時点灯！（直列だと3Vでは電圧が足りず暗くなります）'],
+    makecodeBlocks: ['ずっと {', '  デジタルで出力する 端子 [P0] 値 [1]  // 2個同時に明るく点灯！', '  一時停止 [1000]', '  デジタルで出力する 端子 [P0] 値 [0]', '  一時停止 [500]', '}'],
+    externalTerminals: [
+      { id: 'pl1-pos', label: '左・赤LED（＋）', shortLabel: '赤(+)', owner: 'led', position: [-1.6, -3.25, 0.72], color: '#EF4444', polarity: 'positive' },
+      { id: 'pl1-neg', label: '左・赤LED（−）', shortLabel: '赤(-)', owner: 'led', position: [-0.85, -3.25, 0.72], color: '#64748B', polarity: 'negative' },
+      { id: 'pl2-pos', label: '右・青LED（＋）', shortLabel: '青(+)', owner: 'led', position: [0.85, -3.25, 0.72], color: '#38BDF8', polarity: 'positive' },
+      { id: 'pl2-neg', label: '右・青LED（−）', shortLabel: '青(-)', owner: 'led', position: [1.6, -3.25, 0.72], color: '#64748B', polarity: 'negative' },
+    ],
+    sampleWires: [
+      { from: 'mb-p0', to: 'pl1-pos', color: '#EF4444' },
+      { from: 'mb-gnd', to: 'pl1-neg', color: '#475569' },
+      { from: 'mb-p0', to: 'pl2-pos', color: '#38BDF8' },
+      { from: 'mb-gnd', to: 'pl2-neg', color: '#334155' },
+    ],
     validate: (wires) => {
       const adj = buildAdjacency(wires);
       const shortErr = checkPowerShorts(adj);
       if (shortErr) return shortErr;
-      if (wires.length === 0) {
-        return {
-          severity: 'incomplete',
-          title: '外部ボタンとLEDをつなごう',
-          message: '左のボタンを P1 と GND に、右のLEDを P0 と GND につなごう！',
-          canRun: false,
-        };
+      if (
+        (isConn(adj, 'mb-p0', 'pl1-neg') && isConn(adj, 'mb-gnd', 'pl1-pos')) ||
+        (isConn(adj, 'mb-p0', 'pl2-neg') && isConn(adj, 'mb-gnd', 'pl2-pos'))
+      ) {
+        return { severity: 'warning', title: 'どちらかのLEDが逆向きです！', message: '赤(+)と青(+)をP0、赤(-)と青(-)をGNDにつなごう。', canRun: false, reversePolarity: true };
       }
-      if (isDirectlyConnected(adj, 'mb-p0', 'bled-neg') && isDirectlyConnected(adj, 'mb-gnd', 'bled-pos')) {
-        return {
-          severity: 'warning',
-          title: 'LEDの向きが逆です！',
-          message: 'LED(+) を P0 に、LED(-) を GND につなぎ直そう！',
-          canRun: false,
-          reversePolarity: true,
-        };
+      const l1 = isConn(adj, 'mb-p0', 'pl1-pos') && isConn(adj, 'mb-gnd', 'pl1-neg');
+      const l2 = isConn(adj, 'mb-p0', 'pl2-pos') && isConn(adj, 'mb-gnd', 'pl2-neg');
+      if (l1 && l2) {
+        return { severity: 'ok', title: '2個の並列LED回路が完成！', message: '1つのP0ピンから2つのLEDへ均等に電気が流れます！', tip: '「実行」を押して両方同時に光らせよう！', canRun: true };
       }
-      const swOk =
-        (isDirectlyConnected(adj, 'mb-p1', 'sw-a') && isDirectlyConnected(adj, 'mb-gnd', 'sw-b')) ||
-        (isDirectlyConnected(adj, 'mb-p1', 'sw-b') && isDirectlyConnected(adj, 'mb-gnd', 'sw-a'));
-      const ledOk =
-        isDirectlyConnected(adj, 'mb-p0', 'bled-pos') &&
-        isDirectlyConnected(adj, 'mb-gnd', 'bled-neg');
-
-      if (swOk && ledOk) {
-        return {
-          severity: 'ok',
-          title: '入力スイッチ＆出力LED回路が完成！',
-          message: '外部スイッチ（P1）を押すとLED（P0）が連動して光ります！',
-          tip: '「実行」を押してから、パネルの「スイッチを押す」を試してみよう！',
-          canRun: true,
-        };
-      }
-      return {
-        severity: 'incomplete',
-        title: swOk ? 'スイッチOK！次は右のLEDをつなごう' : ledOk ? 'LED OK！次は左のスイッチをつなごう' : '4本の配線を完成させよう',
-        message: 'スイッチ＝P1とGND（左右どちらでもOK）、LED＝P0(+)とGND(-) につなごう！',
-        canRun: false,
-      };
+      return { severity: 'incomplete', title: l1 ? '赤LED OK！青LEDも並列につなごう' : l2 ? '青LED OK！赤LEDも並列につなごう' : '2つのLEDをP0とGNDへ並列につなごう', message: 'P0→赤(+)＆青(+)、GND→赤(-)＆青(-) をつないでね！', canRun: false };
     },
   },
 
-  // ======================== M4: PIEZO BUZZER ========================
+  {
+    id: 'mission-police-leds',
+    number: 5,
+    theme: 'led',
+    title: '交互点滅！パトカー（赤・青）LED',
+    shortTitle: 'パトカー点滅',
+    goal: 'P0とP1で赤・青を交互にフラッシュ！',
+    difficulty: '初級',
+    rigKind: 'police-leds',
+    description: '赤LEDをP0、青LEDをP1の別々のピンにつないで、パトカーのサイレンみたいに赤と青を高速で交互に光らせよう！',
+    steps: ['P0 → 赤LED(+)、P1 → 青LED(+) をつなぐ', '赤LED(-) と 青LED(-) をどちらも GND につなぐ', '「実行」で赤・青交互フラッシュを体感しよう！'],
+    caution: '2つのLEDを別々のタイミングで光らせたいときは、P0とP1のように別々の出力ピンにつなぎます！',
+    realParts: [
+      { name: 'micro:bit V2 本体', qty: '1台' },
+      { name: '赤色LED・青色LED ＋ 220Ω抵抗 ×2', qty: '各2個' },
+      { name: 'ジャンパー線', qty: '4本' },
+    ],
+    realSteps: ['赤LED(+)を抵抗経由でP0へ、青LED(+)を抵抗経由でP1へ接続しよう', '両方の短い足（−）をGNDにつなごう', 'MakeCodeでP0とP1を0.25秒ごとに交互にON/OFFしよう！'],
+    makecodeBlocks: ['ずっと {', '  デジタル出力 [P0]=1, [P1]=0; 一時停止 [250]', '  デジタル出力 [P0]=0, [P1]=1; 一時停止 [250]', '}'],
+    externalTerminals: [
+      { id: 'pol-r-pos', label: '赤パトランプ（＋）', shortLabel: '赤(+)', owner: 'led', position: [-1.6, -3.25, 0.72], color: '#EF4444', polarity: 'positive' },
+      { id: 'pol-r-neg', label: '赤パトランプ（−）', shortLabel: '赤(-)', owner: 'led', position: [-0.85, -3.25, 0.72], color: '#64748B', polarity: 'negative' },
+      { id: 'pol-b-pos', label: '青パトランプ（＋）', shortLabel: '青(+)', owner: 'led', position: [0.85, -3.25, 0.72], color: '#3B82F6', polarity: 'positive' },
+      { id: 'pol-b-neg', label: '青パトランプ（−）', shortLabel: '青(-)', owner: 'led', position: [1.6, -3.25, 0.72], color: '#64748B', polarity: 'negative' },
+    ],
+    sampleWires: [
+      { from: 'mb-p0', to: 'pol-r-pos', color: '#EF4444' },
+      { from: 'mb-gnd', to: 'pol-r-neg', color: '#475569' },
+      { from: 'mb-p1', to: 'pol-b-pos', color: '#3B82F6' },
+      { from: 'mb-gnd', to: 'pol-b-neg', color: '#334155' },
+    ],
+    validate: (wires) => {
+      const adj = buildAdjacency(wires);
+      const shortErr = checkPowerShorts(adj);
+      if (shortErr) return shortErr;
+      if (
+        (isConn(adj, 'mb-p0', 'pol-r-neg') && isConn(adj, 'mb-gnd', 'pol-r-pos')) ||
+        (isConn(adj, 'mb-p1', 'pol-b-neg') && isConn(adj, 'mb-gnd', 'pol-b-pos'))
+      ) {
+        return { severity: 'warning', title: 'LEDの極性が逆です', message: '赤(+)→P0、青(+)→P1、マイナスはGNDへつなごう。', canRun: false, reversePolarity: true };
+      }
+      const rOk = isConn(adj, 'mb-p0', 'pol-r-pos') && isConn(adj, 'mb-gnd', 'pol-r-neg');
+      const bOk = isConn(adj, 'mb-p1', 'pol-b-pos') && isConn(adj, 'mb-gnd', 'pol-b-neg');
+      if (rOk && bOk) return { severity: 'ok', title: 'パトカー交互フラッシュ回路完成！', message: 'P0（赤）とP1（青）が独立して点滅します！', tip: '「実行」でスピード切替も試そう！', canRun: true };
+      return { severity: 'incomplete', title: '赤(P0)と青(P1)を別ピンにつなごう', message: 'P0→赤(+)、P1→青(+)、GND→赤(-)＆青(-) を確認してね！', canRun: false };
+    },
+  },
+
+  // =========================================================================
+  // テーマB：音・カラフル表示（M6〜M10）
+  // =========================================================================
   {
     id: 'mission-buzzer',
-    number: 4,
-    title: '外部ブザーでメロディを鳴らそう',
+    number: 6,
+    theme: 'sound-display',
+    title: '外部ブザーでメロディ＆ドレミ演奏',
     shortTitle: '圧電ブザー',
     goal: 'P0の音波信号で圧電ブザーを鳴らす！',
     difficulty: '初級',
     rigKind: 'buzzer',
-    description:
-      'micro:bitの「P0」はデフォルトの音声出力ピン！外部の圧電ブザーをつないで、電気の振動（周波数信号）でメロディやドレミを鳴らしてみよう。',
-    steps: [
-      'P0 → ブザー（＋）をつなぐ',
-      'GND → ブザー（−）をつなぐ',
-      '「実行」で音波リング＆ドレミ演奏を体験しよう！',
-    ],
-    caution: '3Vに直接つなぐと一定の電気（直流）しか流れず、パッシブブザーはメロディを鳴らせません。',
+    description: 'micro:bitの「P0」は標準の音声出力ピン！外部パッシブ圧電ブザーをつないでメロディやドレミ鍵盤を演奏しよう。',
+    steps: ['P0 → ブザー(+) をつなぐ', 'GND → ブザー(-) をつなぐ', '「実行」でメロディやドレミ鍵盤を鳴らそう！'],
+    caution: '3Vに直接つなぐと一定の電気（直流）しか流れず、メロディは鳴りません。',
     realParts: [
       { name: 'micro:bit V2 本体', qty: '1台' },
-      { name: 'パッシブ圧電ブザー（またはイヤホン）', qty: '1個', note: '＋マーク側をP0へ' },
-      { name: 'ワニ口クリップケーブル', qty: '2本' },
+      { name: 'パッシブ圧電ブザー', qty: '1個', note: '＋側をP0へ' },
+      { name: 'ワニ口クリップ', qty: '2本' },
     ],
-    realSteps: [
-      'ブザーの上面にある「＋」マーク側の足を P0 につなごう',
-      'もう一方の足（−）を GND につなごう',
-      'MakeCodeの「音楽」ブロックで音を鳴らすとP0（と内蔵スピーカー）から鳴るよ！',
-    ],
-    makecodeBlocks: [
-      'ボタンAが押されたとき {',
-      '  メロディを開始する [ダダダム] くりかえし [1回]',
-      '}',
-      'ボタンBが押されたとき {',
-      '  音を鳴らす [高いド] 長さ [1拍]',
-      '}',
-    ],
+    realSteps: ['ブザーの「＋」マーク側をP0へ、反対側をGNDへ接続しよう', 'MakeCodeの「音楽」ブロックで音を鳴らそう！'],
+    makecodeBlocks: ['ボタンAが押されたとき {', '  メロディを開始する [ダダダム]', '}'],
     externalTerminals: [
       { id: 'buz-pos', label: '圧電ブザー（＋）', shortLabel: 'ブザー(+)', owner: 'buzzer', position: [-0.55, -3.25, 0.72], color: '#F59E0B', polarity: 'positive' },
       { id: 'buz-neg', label: '圧電ブザー（−）', shortLabel: 'ブザー(-)', owner: 'buzzer', position: [0.55, -3.25, 0.72], color: '#64748B', polarity: 'negative' },
@@ -508,77 +643,215 @@ export const WORKBENCH_MISSIONS: WorkbenchMission[] = [
       const adj = buildAdjacency(wires);
       const shortErr = checkPowerShorts(adj);
       if (shortErr) return shortErr;
-      if (wires.length === 0) {
-        return { severity: 'incomplete', title: '圧電ブザーをつなごう', message: '音声出力ピン P0 と GND にブザーをつないでみよう！', canRun: false };
+      if (isConn(adj, 'mb-3v', 'buz-pos') && isConn(adj, 'mb-gnd', 'buz-neg')) {
+        return { severity: 'warning', title: '3Vではメロディが鳴らせません', message: 'ブザー(+)をP0につなぎ替えよう！', canRun: false };
       }
-      if (isDirectlyConnected(adj, 'mb-3v', 'buz-pos') && isDirectlyConnected(adj, 'mb-gnd', 'buz-neg')) {
-        return {
-          severity: 'warning',
-          title: '3Vではメロディが鳴らせません',
-          message: '3Vは一定の電圧なので、音の高さを変える信号が出せません。',
-          tip: 'ブザー(+) を「P0」につなぎ替えるとメロディが鳴るよ！',
-          canRun: false,
-        };
+      if (isConn(adj, 'mb-p0', 'buz-neg') && isConn(adj, 'mb-gnd', 'buz-pos')) {
+        return { severity: 'warning', title: 'ブザーの＋と−を合わせよう', message: 'P0→ブザー(+)、GND→ブザー(-) に整えよう！', canRun: false, reversePolarity: true };
       }
-      if (isDirectlyConnected(adj, 'mb-p0', 'buz-neg') && isDirectlyConnected(adj, 'mb-gnd', 'buz-pos')) {
-        return {
-          severity: 'warning',
-          title: 'ブザーの＋と−を合わせよう',
-          message: '有極性のブザーは＋側を信号（P0）、−側をGNDに合わせるのが基本です。',
-          canRun: false,
-          reversePolarity: true,
-        };
+      if (isConn(adj, 'mb-p0', 'buz-pos') && isConn(adj, 'mb-gnd', 'buz-neg')) {
+        return { severity: 'ok', title: 'サウンド回路バッチリ！', message: 'P0の音波信号が圧電ブザーへ届きます！', tip: '「実行」でドレミ鍵盤を弾いてみよう！', canRun: true };
       }
-      if (isDirectlyConnected(adj, 'mb-p0', 'buz-pos') && isDirectlyConnected(adj, 'mb-gnd', 'buz-neg')) {
-        return {
-          severity: 'ok',
-          title: 'サウンド回路バッチリ！',
-          message: 'P0から発生する音の波形が圧電ブザーに届きます！',
-          tip: '「実行」を押してメロディやドレミ鍵盤を鳴らしてみよう！',
-          canRun: true,
-        };
-      }
-      return { severity: 'incomplete', title: 'ブザーの2本をつなぎ切ろう', message: 'P0 → ブザー(+)、GND → ブザー(-) の2本をつなごう！', canRun: false };
+      return { severity: 'incomplete', title: 'ブザーの2本をつなごう', message: 'P0→ブザー(+)、GND→ブザー(-) の2本をつなごう！', canRun: false };
     },
   },
 
-  // ======================== M5: SERVO MOTOR ========================
+  {
+    id: 'mission-doorbell',
+    number: 7,
+    theme: 'sound-display',
+    title: '玄関「ピンポーン♪」呼び出しチャイム',
+    shortTitle: '玄関チャイム',
+    goal: '外部ボタン入力でチャイム音を鳴らす！',
+    difficulty: '初級',
+    rigKind: 'doorbell-buzzer',
+    description: '外部の呼び出しボタン（P1）と外部圧電ブザー（P0）を組み合わせて、ボタンを押すと「ピンポーン♪」と鳴る玄関チャイムを作ろう！',
+    steps: ['呼び出しボタンの両足を P1 と GND につなぐ', 'ブザー(+)→P0、ブザー(-)→GND につなぐ', '「実行」して呼び出しボタンを押してみよう！'],
+    caution: 'ボタン入力(P1)と音声出力(P0)を組み合わせると、自分だけのインターホンや早押しクイズ機が作れます！',
+    realParts: [
+      { name: 'micro:bit V2 本体', qty: '1台' },
+      { name: '押しボタンスイッチ', qty: '1個' },
+      { name: 'パッシブ圧電ブザー', qty: '1個' },
+      { name: 'ワニ口クリップ / ジャンパー線', qty: '4本' },
+    ],
+    realSteps: ['最初だけ「端子P1のプル設定(up)」を入れよう', 'ボタンをP1・GNDへ、ブザーをP0(+)・GND(-)へ配線しよう', 'P1が「0」になったら「ミ（659Hz）→ド（523Hz）」のチャイムを鳴らそう！'],
+    makecodeBlocks: ['最初だけ { 端子 [P1] のプル設定 [up] }', 'ずっと {', '  もし (デジタル読取 [P1] = 0) なら {', '    音を鳴らす [高いミ] 1/2拍', '    音を鳴らす [高いド] 1拍', '  }', '}'],
+    externalTerminals: [
+      { id: 'db-sw-a', label: '呼び出しボタン（左）', shortLabel: 'SW左', owner: 'ext-button', position: [-1.55, -3.25, 0.72], color: '#38BDF8', polarity: 'neutral' },
+      { id: 'db-sw-b', label: '呼び出しボタン（右）', shortLabel: 'SW右', owner: 'ext-button', position: [-0.55, -3.25, 0.72], color: '#64748B', polarity: 'neutral' },
+      { id: 'db-bz-pos', label: 'チャイムブザー（＋）', shortLabel: 'ブザー(+)', owner: 'buzzer', position: [0.85, -3.25, 0.72], color: '#F59E0B', polarity: 'positive' },
+      { id: 'db-bz-neg', label: 'チャイムブザー（−）', shortLabel: 'ブザー(-)', owner: 'buzzer', position: [1.65, -3.25, 0.72], color: '#64748B', polarity: 'negative' },
+    ],
+    sampleWires: [
+      { from: 'mb-p1', to: 'db-sw-a', color: '#38BDF8' },
+      { from: 'mb-gnd', to: 'db-sw-b', color: '#475569' },
+      { from: 'mb-p0', to: 'db-bz-pos', color: '#F59E0B' },
+      { from: 'mb-gnd', to: 'db-bz-neg', color: '#334155' },
+    ],
+    validate: makeSwitchOutputValidator({
+      swName: '呼び出しボタン',
+      outName: 'ブザー',
+      swA: 'db-sw-a',
+      swB: 'db-sw-b',
+      swPin: 'mb-p1',
+      outPos: 'db-bz-pos',
+      outNeg: 'db-bz-neg',
+      outPin: 'mb-p0',
+      okTitle: '玄関チャイム回路が完成！',
+      okMsg: 'ボタンを押すとP0のブザーから「ピンポーン♪」と鳴ります！',
+      okTip: '「実行」を押してから呼び出しボタンを押してみよう！',
+    }),
+  },
+
+  {
+    id: 'mission-rgb',
+    number: 8,
+    theme: 'sound-display',
+    title: 'フルカラーRGB LEDで光の三原色ミックス',
+    shortTitle: 'フルカラーRGB',
+    goal: 'R・G・Bの3色を混ぜて7色発光！',
+    difficulty: '中級',
+    rigKind: 'rgb-led',
+    description: '赤(R)・緑(G)・青(B)の3色が入ったRGB LEDをP0/P1/P2へ配線し、光の三原色の混色をリアルタイム実験しよう！',
+    steps: ['P0→R(赤)、P1→G(緑)、P2→B(青) をつなぐ', 'RGB LEDのGND → micro:bit GND をつなぐ', '「実行」してR・G・Bスイッチで色を作ろう！'],
+    caution: '光は赤＋緑＋青を全部混ぜると「まっ白」になります（絵の具の混色と逆の加法混色）！',
+    realParts: [
+      { name: 'micro:bit V2 本体', qty: '1台' },
+      { name: 'カソードコモン RGB LEDモジュール（抵抗内蔵）', qty: '1個' },
+      { name: 'ジャンパー線', qty: '4本' },
+    ],
+    realSteps: ['一番長い足（共通マイナス）をGNDへつなごう', 'R→P0、G→P1、B→P2 へ抵抗経由で接続しよう', '3つのON/OFFを組み合わせて7色イルミネーションを作ろう！'],
+    makecodeBlocks: ['// 例：赤＋緑＝きいろ', 'デジタル出力 [P0]=1; デジタル出力 [P1]=1; デジタル出力 [P2]=0'],
+    externalTerminals: [
+      { id: 'rgb-r', label: 'RGB 赤(R)', shortLabel: 'R(赤)', owner: 'rgb', position: [-1.35, -3.25, 0.72], color: '#EF4444', polarity: 'positive' },
+      { id: 'rgb-g', label: 'RGB 緑(G)', shortLabel: 'G(緑)', owner: 'rgb', position: [-0.45, -3.25, 0.72], color: '#10B981', polarity: 'positive' },
+      { id: 'rgb-b', label: 'RGB 青(B)', shortLabel: 'B(青)', owner: 'rgb', position: [0.45, -3.25, 0.72], color: '#3B82F6', polarity: 'positive' },
+      { id: 'rgb-gnd', label: 'RGB 共通GND', shortLabel: 'GND', owner: 'rgb', position: [1.45, -3.25, 0.72], color: '#64748B', polarity: 'negative' },
+    ],
+    sampleWires: [
+      { from: 'mb-p0', to: 'rgb-r', color: '#EF4444' },
+      { from: 'mb-p1', to: 'rgb-g', color: '#10B981' },
+      { from: 'mb-p2', to: 'rgb-b', color: '#3B82F6' },
+      { from: 'mb-gnd', to: 'rgb-gnd', color: '#475569' },
+    ],
+    validate: (wires) => {
+      const adj = buildAdjacency(wires);
+      const shortErr = checkPowerShorts(adj);
+      if (shortErr) return shortErr;
+      if (isConn(adj, 'mb-3v', 'rgb-gnd')) return { severity: 'danger', title: 'GNDが3Vにつながっています！', message: 'GND端子へつなぎ直そう。', canRun: false, reversePolarity: true };
+      const ok = isConn(adj, 'mb-p0', 'rgb-r') && isConn(adj, 'mb-p1', 'rgb-g') && isConn(adj, 'mb-p2', 'rgb-b') && isConn(adj, 'mb-gnd', 'rgb-gnd');
+      if (ok) return { severity: 'ok', title: 'フルカラーRGB回路が完成！', message: '3チャンネル独立制御の準備OK！', tip: '「実行」でR/G/B混色を試そう！', canRun: true };
+      return { severity: 'incomplete', title: '4本すべてをつなぎ切ろう', message: 'P0→R、P1→G、P2→B、GND→GND を確認してね！', canRun: false };
+    },
+  },
+
+  {
+    id: 'mission-neopixel',
+    number: 9,
+    theme: 'sound-display',
+    title: 'フルカラーLEDテープ（NeoPixel 5連）',
+    shortTitle: 'NeoPixel 5連',
+    goal: 'たった1本の信号線で5個を虹色制御！',
+    difficulty: '中級',
+    rigKind: 'neopixel-strip',
+    description: 'アドレサブルLED（NeoPixel / WS2812B）は、信号線たった1本（P0）で何個ものLEDを別々のフルカラーに光らせられる魔法のテープLEDだよ！',
+    steps: ['P0 → テープ信号入力（DIN）をつなぐ', '3V → 電源（VCC）、GND → GND をつなぐ', '「実行」で虹色ウェーブやナイトライダー点灯を楽しもう！'],
+    caution: '実物でLEDの個数が多いとき（8個以上）は、明るさを低め（明るさ20〜40）に設定するとmicro:bitの3V電源でも安全に動きます！',
+    realParts: [
+      { name: 'micro:bit V2 本体', qty: '1台' },
+      { name: 'NeoPixel（WS2812B）5〜8連LEDスティック', qty: '1本', note: '矢印の向き（DIN側）に注意！' },
+      { name: 'ワニ口クリップ / ジャンパー線', qty: '3本' },
+    ],
+    realSteps: ['MakeCodeの「拡張機能」から「neopixel」を追加しよう', 'LED基板の矢印の根元側（DIN）をP0、5V/VCCを3V、GNDをGNDにつなごう', '明るさを30くらいに下げて「レインボーを表示」ブロックを動かそう！'],
+    makecodeBlocks: ['最初だけ {', '  strip = NeoPixel 端子 [P0] LED数 [5] (RGB)', '  strip の明るさを [30] にする', '  strip を虹色にする (1〜360)', '}', 'ずっと { strip を1つずらす; strip を表示; 一時停止 [120] }'],
+    externalTerminals: [
+      { id: 'np-din', label: 'NeoPixel 信号入力（DIN）', shortLabel: 'DIN', owner: 'neopixel', position: [-1.1, -3.25, 0.72], color: '#10B981', polarity: 'signal' },
+      { id: 'np-vcc', label: 'NeoPixel 電源（VCC）', shortLabel: 'VCC', owner: 'neopixel', position: [0.0, -3.25, 0.72], color: '#EF4444', polarity: 'positive' },
+      { id: 'np-gnd', label: 'NeoPixel GND', shortLabel: 'GND', owner: 'neopixel', position: [1.1, -3.25, 0.72], color: '#64748B', polarity: 'negative' },
+    ],
+    sampleWires: [
+      { from: 'mb-p0', to: 'np-din', color: '#10B981' },
+      { from: 'mb-3v', to: 'np-vcc', color: '#EF4444' },
+      { from: 'mb-gnd', to: 'np-gnd', color: '#475569' },
+    ],
+    validate: make3PinValidator({
+      sigId: 'np-din',
+      vccId: 'np-vcc',
+      gndId: 'np-gnd',
+      expectedPin: 'mb-p0',
+      name: 'NeoPixelテープLED',
+      okTitle: 'NeoPixel 5連LED配線完了！',
+      okMsg: '信号1本（P0）で5個のフルカラーLEDを自在に操れます！',
+      okTip: '「実行」を押して虹色パターンを切り替えてみよう！',
+    }),
+  },
+
+  {
+    id: 'mission-led-bar',
+    number: 10,
+    theme: 'sound-display',
+    title: '3段階LEDレベルメーター（残量計）',
+    shortTitle: 'LEDレベル計',
+    goal: '数値の大きさを3段階の光で可視化！',
+    difficulty: '中級',
+    rigKind: 'led-bar-meter',
+    description: 'P0（Lv1 緑）・P1（Lv2 黄）・P2（Lv3 赤）と共通GNDをつなぎ、音量や電池残量を段階的に光らせるレベルメーターを作ろう！',
+    steps: ['P0→Lv1(緑)、P1→Lv2(黄)、P2→Lv3(赤) をつなぐ', 'バーモジュールのGND → micro:bit GND をつなぐ', '「実行」してレベルスライダーを上げ下げしよう！'],
+    caution: '数字だけでなく「光の高さ」で示すと、遠くからでも一目で大きさや危険度が伝わります！',
+    realParts: [
+      { name: 'micro:bit V2 本体', qty: '1台' },
+      { name: 'LED（緑・黄・赤）各1個 ＋ 220Ω抵抗 ×3本', qty: '1セット' },
+      { name: 'ブレッドボード＆ジャンパー線', qty: '4本' },
+    ],
+    realSteps: ['緑・黄・赤の3つのLEDを縦1列に並べて配置しよう', 'それぞれの長い足を抵抗経由で P0(緑)・P1(黄)・P2(赤) へ接続しよう', '短い足3本をまとめてGNDへつなげば3段階メーター完成！'],
+    makecodeBlocks: ['ずっと {', '  デジタル出力 [P0] = (レベル >= 1 ? 1 : 0)', '  デジタル出力 [P1] = (レベル >= 2 ? 1 : 0)', '  デジタル出力 [P2] = (レベル >= 3 ? 1 : 0)', '}'],
+    externalTerminals: [
+      { id: 'bar-1', label: 'Lv1 緑LED', shortLabel: 'Lv1緑', owner: 'led', position: [-1.35, -3.25, 0.72], color: '#10B981', polarity: 'positive' },
+      { id: 'bar-2', label: 'Lv2 黄LED', shortLabel: 'Lv2黄', owner: 'led', position: [-0.45, -3.25, 0.72], color: '#FACC15', polarity: 'positive' },
+      { id: 'bar-3', label: 'Lv3 赤LED', shortLabel: 'Lv3赤', owner: 'led', position: [0.45, -3.25, 0.72], color: '#EF4444', polarity: 'positive' },
+      { id: 'bar-gnd', label: 'メーター共通GND', shortLabel: '共通GND', owner: 'led', position: [1.45, -3.25, 0.72], color: '#64748B', polarity: 'negative' },
+    ],
+    sampleWires: [
+      { from: 'mb-p0', to: 'bar-1', color: '#10B981' },
+      { from: 'mb-p1', to: 'bar-2', color: '#FACC15' },
+      { from: 'mb-p2', to: 'bar-3', color: '#EF4444' },
+      { from: 'mb-gnd', to: 'bar-gnd', color: '#475569' },
+    ],
+    validate: (wires) => {
+      const adj = buildAdjacency(wires);
+      const shortErr = checkPowerShorts(adj);
+      if (shortErr) return shortErr;
+      if (isConn(adj, 'mb-3v', 'bar-gnd')) return { severity: 'danger', title: '共通GNDが3Vにつながっています！', message: 'GNDにつなぎ直そう。', canRun: false, reversePolarity: true };
+      const ok = isConn(adj, 'mb-p0', 'bar-1') && isConn(adj, 'mb-p1', 'bar-2') && isConn(adj, 'mb-p2', 'bar-3') && isConn(adj, 'mb-gnd', 'bar-gnd');
+      if (ok) return { severity: 'ok', title: '3段階LEDレベルメーター完成！', message: '値の大きさに応じて下から順番にLEDが点灯します！', tip: '「実行」を押してレベルを0〜100%で動かしてみよう！', canRun: true };
+      return { severity: 'incomplete', title: '4本すべてをつなごう', message: 'P0→Lv1緑、P1→Lv2黄、P2→Lv3赤、GND→共通GND を確認してね！', canRun: false };
+    },
+  },
+
+  // =========================================================================
+  // テーマC：モーター・動き（M11〜M15）
+  // =========================================================================
   {
     id: 'mission-servo',
-    number: 5,
-    title: 'サーボモーターを動かそう',
+    number: 11,
+    theme: 'motor',
+    title: 'マイクロサーボモーターを動かそう',
     shortTitle: 'サーボモーター',
-    goal: '3本の線をつないで角度を操作！',
+    goal: '3本の線をつないで角度0°〜180°を操作！',
     difficulty: '中級',
     rigKind: 'servo',
-    description:
-      '角度をピタッと動かせるマイクロサーボモーター（SG90型）を配線しよう。信号（黄）・電源（赤）・GND（茶）の3本を正しくつなぐのがポイント！',
-    steps: [
-      'P1 → サーボ信号（黄 SIG）をつなぐ',
-      '3V → サーボ電源（赤 VCC）をつなぐ',
-      'GND → サーボGND（茶 GND）をつないで「実行」！',
-    ],
+    description: '角度をピタッと動かせるマイクロサーボモーター（SG90型）を配線しよう。信号（黄）・電源（赤）・GND（茶）の3本を正しくつなぐのがポイント！',
+    steps: ['P1 → サーボ信号（黄 SIG）をつなぐ', '3V → サーボ電源（赤 VCC）をつなぐ', 'GND → サーボGND（茶 GND）をつないで「実行」！'],
     caution: '赤（＋電源）と茶（GND）を逆につなぐと、モーター内部の制御基板がこわれてしまいます。',
     realParts: [
       { name: 'micro:bit V2 本体', qty: '1台' },
-      { name: 'マイクロサーボモーター（SG90 3V動作対応）', qty: '1個', note: '黄/橙=信号, 赤=電源, 茶=GND' },
+      { name: 'マイクロサーボモーター（SG90 3V動作対応）', qty: '1個' },
       { name: 'ワニ口クリップ＋オスピンジャンパー線', qty: '3本' },
     ],
-    realSteps: [
-      'サーボの3本コネクタの色を確認：橙/黄→P1、赤→3V、茶/黒→GND',
-      '※モーターが重いときは外部電池ボックス（3V〜4.5V）を別電源にしてGNDだけ共通にしよう',
-      'MakeCodeの「高度なブロック→入出力端子→サーボ出力」で角度0°〜180°を指定！',
-    ],
-    makecodeBlocks: [
-      'ボタンAが押されたとき {',
-      '  サーボ出力する 端子 [P1] 角度 [0]',
-      '}',
-      'ボタンBが押されたとき {',
-      '  サーボ出力する 端子 [P1] 角度 [180]',
-      '}',
-    ],
+    realSteps: ['橙/黄→P1、赤→3V、茶/黒→GND を色を見ながら確認してつなごう', 'MakeCode「入出力端子→サーボ出力 P1 角度」で0°〜180°を動かそう！'],
+    makecodeBlocks: ['ボタンAが押されたとき { サーボ出力 [P1] 角度 [0] }', 'ボタンBが押されたとき { サーボ出力 [P1] 角度 [180] }'],
     externalTerminals: [
-      { id: 'servo-sig', label: 'サーボ 信号線（黄 SIG）', shortLabel: 'SIG(黄)', owner: 'servo', position: [-0.85, -3.25, 0.72], color: '#FACC15', polarity: 'signal' },
+      { id: 'servo-sig', label: 'サーボ 信号（黄 SIG）', shortLabel: 'SIG(黄)', owner: 'servo', position: [-0.85, -3.25, 0.72], color: '#FACC15', polarity: 'signal' },
       { id: 'servo-vcc', label: 'サーボ 電源（赤 +3V）', shortLabel: 'VCC(赤)', owner: 'servo', position: [0.0, -3.25, 0.72], color: '#EF4444', polarity: 'positive' },
       { id: 'servo-gnd', label: 'サーボ GND（茶 −）', shortLabel: 'GND(茶)', owner: 'servo', position: [0.85, -3.25, 0.72], color: '#78350F', polarity: 'negative' },
     ],
@@ -587,82 +860,217 @@ export const WORKBENCH_MISSIONS: WorkbenchMission[] = [
       { from: 'mb-3v', to: 'servo-vcc', color: '#EF4444' },
       { from: 'mb-gnd', to: 'servo-gnd', color: '#475569' },
     ],
+    validate: make3PinValidator({
+      sigId: 'servo-sig',
+      vccId: 'servo-vcc',
+      gndId: 'servo-gnd',
+      expectedPin: 'mb-p1',
+      name: 'サーボモーター',
+      okTitle: 'サーボモーター配線完了！',
+      okMsg: 'PWM信号（P1）と3V電源・GNDが正しく接続されました！',
+      okTip: '「実行」でスイングや角度スライダーを試そう！',
+    }),
+  },
+
+  {
+    id: 'mission-servo-gate',
+    number: 12,
+    theme: 'motor',
+    title: '自動踏切！遮断機サーボ＋警報LED',
+    shortTitle: '踏切・遮断機',
+    goal: 'サーボと赤警報ランプを連動制御！',
+    difficulty: 'チャレンジ',
+    rigKind: 'servo-gate',
+    description: 'しましま遮断機を付けたサーボモーター（P1）と赤色の踏切警報LED（P0）を同時に配線し、列車接近時に遮断機を下げてランプを点滅させよう！',
+    steps: ['サーボ：P1→SIG、3V→VCC、GND→GND', '警報LED：P0→警報(+)、GND→警報(-)', '「実行」して「遮断機を下ろす／上げる」を切り替えてみよう！'],
+    caution: 'モーターとLEDを同時駆動するときも、GNDは同じ端子に共通接続（コモンGND）できます！',
+    realParts: [
+      { name: 'micro:bit V2 本体', qty: '1台' },
+      { name: 'SG90 サーボモーター ＋ 紙ストロー遮断機バー', qty: '1セット' },
+      { name: '赤色LED ＋ 220Ω抵抗', qty: '1セット' },
+      { name: 'ジャンパー線', qty: '5本' },
+    ],
+    realSteps: ['サーボホーンに黄黒の紙ストローをテープで貼ると本格踏切になるよ！', 'サーボ(P1/3V/GND)と赤LED(P0/GND)を配線しよう', 'ボタンAで「警報ON＆0°（閉）」、ボタンBで「警報OFF＆90°（開）」にしよう！'],
+    makecodeBlocks: ['ボタンAが押されたとき {', '  サーボ出力 [P1] 角度 [0]   // 遮断機を下ろす', '  デジタル出力 [P0] 値 [1]   // 赤警報ランプON', '}', 'ボタンBが押されたとき {', '  サーボ出力 [P1] 角度 [90]  // 遮断機を上げる', '  デジタル出力 [P0] 値 [0]   // 警報OFF', '}'],
+    externalTerminals: [
+      { id: 'sg-sig', label: '遮断機サーボ SIG', shortLabel: 'サーボSIG', owner: 'servo', position: [-1.85, -3.25, 0.72], color: '#FACC15', polarity: 'signal' },
+      { id: 'sg-vcc', label: '遮断機サーボ VCC', shortLabel: 'サーボ3V', owner: 'servo', position: [-1.15, -3.25, 0.72], color: '#EF4444', polarity: 'positive' },
+      { id: 'sg-gnd', label: '遮断機サーボ GND', shortLabel: 'サーボGND', owner: 'servo', position: [-0.45, -3.25, 0.72], color: '#64748B', polarity: 'negative' },
+      { id: 'sg-led-pos', label: '踏切警報LED（＋）', shortLabel: '警報(+)', owner: 'led', position: [0.95, -3.25, 0.72], color: '#EF4444', polarity: 'positive' },
+      { id: 'sg-led-neg', label: '踏切警報LED（−）', shortLabel: '警報(-)', owner: 'led', position: [1.65, -3.25, 0.72], color: '#64748B', polarity: 'negative' },
+    ],
+    sampleWires: [
+      { from: 'mb-p1', to: 'sg-sig', color: '#FACC15' },
+      { from: 'mb-3v', to: 'sg-vcc', color: '#EF4444' },
+      { from: 'mb-gnd', to: 'sg-gnd', color: '#475569' },
+      { from: 'mb-p0', to: 'sg-led-pos', color: '#EF4444' },
+      { from: 'mb-gnd', to: 'sg-led-neg', color: '#334155' },
+    ],
+    validate: makeSensorActuatorValidator({
+      sensorName: '遮断機サーボ',
+      actuatorName: '警報LED',
+      sSig: 'sg-sig',
+      sVcc: 'sg-vcc',
+      sGnd: 'sg-gnd',
+      sPin: 'mb-p1',
+      aPos: 'sg-led-pos',
+      aNeg: 'sg-led-neg',
+      aPin: 'mb-p0',
+      okTitle: '自動踏切システムが完成！',
+      okMsg: '遮断機サーボ（P1）と赤警報LED（P0）が連動します！',
+      okTip: '「実行」を押して遮断機の開閉を切り替えてみよう！',
+    }),
+  },
+
+  {
+    id: 'mission-dc-fan',
+    number: 13,
+    theme: 'motor',
+    title: 'ミニ扇風機（DCファン速度制御）',
+    shortTitle: 'ミニ扇風機',
+    goal: 'PWM信号でプロペラの風量を変えよう！',
+    difficulty: '中級',
+    rigKind: 'dc-fan',
+    description: 'トランジスタ駆動回路を内蔵したミニDCファンモジュールを配線しよう。P0のアナログ出力（PWM）で羽根の回転スピードを弱・中・強に変えられるよ！',
+    steps: ['P0 → ファン制御信号（SIG）をつなぐ', '3V → 電源（VCC）、GND → GND をつなぐ', '「実行」して風量スライダーで回転速度を変えてみよう！'],
+    caution: 'DCモーター単体をP0に直結すると過電流で壊れます。必ずトランジスタ／ドライバ内蔵のファンモジュールを使おう！',
+    realParts: [
+      { name: 'micro:bit V2 本体', qty: '1台' },
+      { name: 'DCファンモーターモジュール（ドライバ内蔵 3.3V対応）', qty: '1個' },
+      { name: 'ジャンパー線', qty: '3本' },
+    ],
+    realSteps: ['ファンモジュールのSIG→P0、VCC→3V、GND→GND へ接続しよう', 'MakeCode「アナログで出力する P0 値(0〜1023)」で風量を調整しよう！'],
+    makecodeBlocks: ['ボタンAが押されたとき { アナログ出力 [P0] 値 [400]  // 弱風 }', 'ボタンBが押されたとき { アナログ出力 [P0] 値 [1023] // 強風 }'],
+    externalTerminals: [
+      { id: 'fan-sig', label: 'ファン 制御信号（SIG）', shortLabel: 'SIG', owner: 'fan', position: [-1.0, -3.25, 0.72], color: '#38BDF8', polarity: 'signal' },
+      { id: 'fan-vcc', label: 'ファン 電源（VCC）', shortLabel: 'VCC', owner: 'fan', position: [0.0, -3.25, 0.72], color: '#EF4444', polarity: 'positive' },
+      { id: 'fan-gnd', label: 'ファン GND', shortLabel: 'GND', owner: 'fan', position: [1.0, -3.25, 0.72], color: '#64748B', polarity: 'negative' },
+    ],
+    sampleWires: [
+      { from: 'mb-p0', to: 'fan-sig', color: '#38BDF8' },
+      { from: 'mb-3v', to: 'fan-vcc', color: '#EF4444' },
+      { from: 'mb-gnd', to: 'fan-gnd', color: '#475569' },
+    ],
+    validate: make3PinValidator({
+      sigId: 'fan-sig',
+      vccId: 'fan-vcc',
+      gndId: 'fan-gnd',
+      expectedPin: 'mb-p0',
+      name: 'DCファンモジュール',
+      okTitle: 'ミニ扇風機回路が完成！',
+      okMsg: 'P0のPWM信号でプロペラ速度を滑らかに調整できます！',
+      okTip: '「実行」を押して風量スライダーを上げてみよう！',
+    }),
+  },
+
+  {
+    id: 'mission-vibration',
+    number: 14,
+    theme: 'motor',
+    title: 'ブルブル振動！バイブレーション通知機',
+    shortTitle: '振動モーター',
+    goal: 'スマホのような無音バイブ通知を作る！',
+    difficulty: '中級',
+    rigKind: 'vibration-motor',
+    description: 'スマホの中に入っているのと同じ「コイン型振動モーターモジュール」を配線しよう。音を出さずに手元へ合図を伝えられるよ！',
+    steps: ['P0 → バイブ信号（SIG）をつなぐ', '3V → VCC、GND → GND をつなぐ', '「実行」してバイブON/OFFテストをしてみよう！'],
+    caution: '耳の不自由な人や静かな図書館でも使える「ユニバーサルデザイン教材」に大活躍するパーツです！',
+    realParts: [
+      { name: 'micro:bit V2 本体', qty: '1台' },
+      { name: 'コイン型振動モーターモジュール（3.3V対応）', qty: '1個' },
+      { name: 'ジャンパー線', qty: '3本' },
+    ],
+    realSteps: ['SIG→P0、VCC→3V、GND→GND の3本をつなごう', 'タイマー終了時や無線メッセージ受信時にP0を0.5秒ONにしてブルッと通知しよう！'],
+    makecodeBlocks: ['ボタンAが押されたとき {', '  デジタル出力 [P0] 値 [1] // ブルブルON', '  一時停止 [400]', '  デジタル出力 [P0] 値 [0]', '}'],
+    externalTerminals: [
+      { id: 'vib-sig', label: 'バイブ 制御信号（SIG）', shortLabel: 'SIG', owner: 'vib', position: [-1.0, -3.25, 0.72], color: '#F59E0B', polarity: 'signal' },
+      { id: 'vib-vcc', label: 'バイブ 電源（VCC）', shortLabel: 'VCC', owner: 'vib', position: [0.0, -3.25, 0.72], color: '#EF4444', polarity: 'positive' },
+      { id: 'vib-gnd', label: 'バイブ GND', shortLabel: 'GND', owner: 'vib', position: [1.0, -3.25, 0.72], color: '#64748B', polarity: 'negative' },
+    ],
+    sampleWires: [
+      { from: 'mb-p0', to: 'vib-sig', color: '#F59E0B' },
+      { from: 'mb-3v', to: 'vib-vcc', color: '#EF4444' },
+      { from: 'mb-gnd', to: 'vib-gnd', color: '#475569' },
+    ],
+    validate: make3PinValidator({
+      sigId: 'vib-sig',
+      vccId: 'vib-vcc',
+      gndId: 'vib-gnd',
+      expectedPin: 'mb-p0',
+      name: '振動モーターモジュール',
+      okTitle: 'バイブレーション通知回路が完成！',
+      okMsg: 'P0がONになるとコイン型モーターがブルブル振動します！',
+      okTip: '「実行」を押して振動テストスイッチを切り替えよう！',
+    }),
+  },
+
+  {
+    id: 'mission-dual-servo',
+    number: 15,
+    theme: 'motor',
+    title: '2軸首ふりロボット（パン＆チルト）',
+    shortTitle: '2軸サーボロボ',
+    goal: '2台のサーボで左右・上下に首をふる！',
+    difficulty: 'チャレンジ',
+    rigKind: 'dual-servo',
+    description: '左右の首ふり（パン＝P1）と上下のうなずき（チルト＝P2）の2台のサーボを共通電源（3V/GND）でつなぎ、2軸ロボットヘッドを操縦しよう！',
+    steps: ['P1 → 左右サーボ(PAN)、P2 → 上下サーボ(TILT)', '3V → 共通VCC、GND → 共通GND をつなぐ', '「実行」して2本のスライダーで上下左右に動かそう！'],
+    caution: '実物でサーボを2台以上同時に動かすときは、micro:bit本体ではなくサーボ拡張ボード（外部電池）から電源を取ると安定します！',
+    realParts: [
+      { name: 'micro:bit V2 + サーボ対応拡張ボード', qty: '1セット' },
+      { name: 'SG90 サーボモーター', qty: '2個' },
+      { name: 'パン・チルト用ブラケット（または厚紙工作）', qty: '1組' },
+    ],
+    realSteps: ['下のサーボ（左右）をP1、上のサーボ（上下）をP2に接続しよう', '電源3V〜5VとGNDを2台で共有しよう', '傾きセンサー（加速度X/Y）と連動させると手首の動きでロボットが首をふるよ！'],
+    makecodeBlocks: ['ずっと {', '  サーボ出力 [P1] 角度 [左右かくど]', '  サーボ出力 [P2] 角度 [上下かくど]', '}'],
+    externalTerminals: [
+      { id: 'ds-pan', label: '左右サーボ信号（PAN）', shortLabel: '左右P1', owner: 'servo', position: [-1.4, -3.25, 0.72], color: '#FACC15', polarity: 'signal' },
+      { id: 'ds-tilt', label: '上下サーボ信号（TILT）', shortLabel: '上下P2', owner: 'servo', position: [-0.45, -3.25, 0.72], color: '#38BDF8', polarity: 'signal' },
+      { id: 'ds-vcc', label: '2軸共通 電源（VCC）', shortLabel: '共通3V', owner: 'servo', position: [0.55, -3.25, 0.72], color: '#EF4444', polarity: 'positive' },
+      { id: 'ds-gnd', label: '2軸共通 GND', shortLabel: '共通GND', owner: 'servo', position: [1.45, -3.25, 0.72], color: '#64748B', polarity: 'negative' },
+    ],
+    sampleWires: [
+      { from: 'mb-p1', to: 'ds-pan', color: '#FACC15' },
+      { from: 'mb-p2', to: 'ds-tilt', color: '#38BDF8' },
+      { from: 'mb-3v', to: 'ds-vcc', color: '#EF4444' },
+      { from: 'mb-gnd', to: 'ds-gnd', color: '#475569' },
+    ],
     validate: (wires) => {
       const adj = buildAdjacency(wires);
       const shortErr = checkPowerShorts(adj);
       if (shortErr) return shortErr;
-      if (wires.length === 0) {
-        return { severity: 'incomplete', title: '3本のケーブルを配線しよう', message: 'P1→黄(SIG)、3V→赤(VCC)、GND→茶(GND) をつなごう！', canRun: false };
+      if (isConn(adj, 'mb-3v', 'ds-gnd') || isConn(adj, 'mb-gnd', 'ds-vcc')) {
+        return { severity: 'danger', title: '共通電源の＋と−が逆です！', message: '共通3Vは3Vへ、共通GNDはGNDへつなぎ直そう。', canRun: false, reversePolarity: true };
       }
-      if (isDirectlyConnected(adj, 'mb-3v', 'servo-gnd') || isDirectlyConnected(adj, 'mb-gnd', 'servo-vcc')) {
-        return {
-          severity: 'danger',
-          title: '危険！電源の＋と−が逆接続です',
-          message: 'サーボの VCC(赤) と GND(茶) が逆につながっています！',
-          tip: '赤のVCCは「3V」へ、茶色のGNDは「GND」へつなぎ直そう。',
-          canRun: false,
-          reversePolarity: true,
-        };
-      }
-      const hasPower = isDirectlyConnected(adj, 'mb-3v', 'servo-vcc') && isDirectlyConnected(adj, 'mb-gnd', 'servo-gnd');
-      if (hasPower && isDirectlyConnected(adj, 'mb-p1', 'servo-sig')) {
-        return {
-          severity: 'ok',
-          title: 'サーボモーター配線完了！',
-          message: 'PWM信号（P1）と3V電源・GNDが正しく接続されました！',
-          tip: '「実行」を押すとアームが動き出し、スライダーで角度も変えられるよ！',
-          canRun: true,
-        };
-      }
-      if (hasPower && (isDirectlyConnected(adj, 'mb-p0', 'servo-sig') || isDirectlyConnected(adj, 'mb-p2', 'servo-sig'))) {
-        return {
-          severity: 'warning',
-          title: '信号ピンを P1 に変えよう',
-          message: '今回のプログラムは「P1」からサーボ角度のPWM信号を出しています。',
-          canRun: false,
-        };
-      }
-      return { severity: 'incomplete', title: 'まだつながっていない線があります', message: 'P1→SIG(黄)、3V→VCC(赤)、GND→GND(茶) の3本すべてをつなごう！', canRun: false };
+      const ok = isConn(adj, 'mb-p1', 'ds-pan') && isConn(adj, 'mb-p2', 'ds-tilt') && isConn(adj, 'mb-3v', 'ds-vcc') && isConn(adj, 'mb-gnd', 'ds-gnd');
+      if (ok) return { severity: 'ok', title: '2軸ロボットヘッド配線完了！', message: '左右（P1）と上下（P2）を独立して動かせます！', tip: '「実行」で2つの角度スライダーを操作しよう！', canRun: true };
+      return { severity: 'incomplete', title: '4本すべてをつなぎ切ろう', message: 'P1→左右、P2→上下、3V→共通3V、GND→共通GND を確認してね！', canRun: false };
     },
   },
 
-  // ======================== M6: LIGHT SENSOR + AUTO LED ========================
+  // =========================================================================
+  // テーマD：アナログ計測センサー（M16〜M20）
+  // =========================================================================
   {
     id: 'mission-light-led',
-    number: 6,
-    title: '暗くなったら自動ライト！',
+    number: 16,
+    theme: 'analog',
+    title: '暗くなったら自動ライト（光センサー）',
     shortTitle: '光センサー街灯',
     goal: '光センサーとLEDを両方つなごう',
     difficulty: '中級',
     rigKind: 'light-auto-led',
-    description:
-      '光センサーで部屋の明るさを読み取り（P2）、暗くなったら外部LEDモジュール（P0）を自動で点灯させるスマート街灯を作ろう！',
-    steps: [
-      '光センサー：P2→光SIG、3V→光VCC、GND→光GND',
-      '外部LEDモジュール：P0→LED(+)、GND→LED(-)',
-      '「実行」して部屋の明るさスライダーを暗くしてみよう！',
-    ],
-    caution: '複数パーツを動かすとき、GNDはみんなで同じ micro:bit の GND 端子に共通接続（コモンGND）できます！',
+    description: '光センサー（P2）で部屋の明るさを読み取り、暗くなったら外部LED（P0）を自動点灯させるスマート街灯を作ろう！',
+    steps: ['光センサー：P2→光SIG、3V→光VCC、GND→光GND', 'LEDモジュール：P0→LED(+)、GND→LED(-)', '「実行」して明るさスライダーを暗くしてみよう！'],
+    caution: '複数パーツを動かすとき、GNDは同じ端子に共通接続（コモンGND）できます！',
     realParts: [
       { name: 'micro:bit V2 本体', qty: '1台' },
-      { name: 'アナログ光センサーモジュール（CdS / TEMT6000）', qty: '1個' },
-      { name: '抵抗内蔵LEDモジュール（またはLED＋220Ω抵抗）', qty: '1個' },
-      { name: 'ジャンパー線 / ワニ口クリップ', qty: '5本' },
+      { name: 'アナログ光センサーモジュール（CdS）', qty: '1個' },
+      { name: '抵抗内蔵LEDモジュール', qty: '1個' },
+      { name: 'ジャンパー線', qty: '5本' },
     ],
-    realSteps: [
-      '光センサーのVCCを3V、GNDをGND、SIG（OUT）をP2につなごう',
-      'LEDモジュールの＋をP0、−をGNDにつなごう（GNDは共有してOK）',
-      '部屋の明るさに合わせて、しきい値（例：500）を調整すると完成！',
-    ],
-    makecodeBlocks: [
-      'ずっと {',
-      '  もし (アナログで読み取る 端子 [P2] < 500) なら {',
-      '    デジタルで出力する 端子 [P0] 値 [1]  // 暗いので点灯',
-      '  } でなければ {',
-      '    デジタルで出力する 端子 [P0] 値 [0]  // 明るいので消灯',
-      '  }',
-      '}',
-    ],
+    realSteps: ['光センサーをP2/3V/GND、LEDをP0/GNDへ接続しよう', 'しきい値（例：500）未満のときにP0をONにすれば完成！'],
+    makecodeBlocks: ['ずっと {', '  もし (アナログ読取 [P2] < 500) なら { デジタル出力 [P0]=1 }', '  でなければ { デジタル出力 [P0]=0 }', '}'],
     externalTerminals: [
       { id: 'ls-sig', label: '光センサー 信号（SIG）', shortLabel: '光SIG', owner: 'light-sensor', position: [-1.85, -3.25, 0.72], color: '#38BDF8', polarity: 'signal' },
       { id: 'ls-vcc', label: '光センサー 電源（VCC）', shortLabel: '光VCC', owner: 'light-sensor', position: [-1.15, -3.25, 0.72], color: '#EF4444', polarity: 'positive' },
@@ -677,82 +1085,45 @@ export const WORKBENCH_MISSIONS: WorkbenchMission[] = [
       { from: 'mb-p0', to: 'mled-pos', color: '#10B981' },
       { from: 'mb-gnd', to: 'mled-neg', color: '#334155' },
     ],
-    validate: (wires) => {
-      const adj = buildAdjacency(wires);
-      const shortErr = checkPowerShorts(adj);
-      if (shortErr) return shortErr;
-      if (wires.length === 0) {
-        return { severity: 'incomplete', title: 'センサーとLEDの5本をつなごう', message: '左が光センサー（3本）、右が抵抗内蔵LEDモジュール（2本）です。', canRun: false };
-      }
-      if (
-        isDirectlyConnected(adj, 'mb-3v', 'ls-gnd') ||
-        isDirectlyConnected(adj, 'mb-gnd', 'ls-vcc') ||
-        (isDirectlyConnected(adj, 'mb-p0', 'mled-neg') && isDirectlyConnected(adj, 'mb-gnd', 'mled-pos'))
-      ) {
-        return { severity: 'danger', title: 'プラスとマイナスが逆の部品があります', message: 'VCCは3V、LED(+)はP0、GND系はすべてGNDへつなごう！', canRun: false, reversePolarity: true };
-      }
-      const sensorOk =
-        isDirectlyConnected(adj, 'mb-p2', 'ls-sig') &&
-        isDirectlyConnected(adj, 'mb-3v', 'ls-vcc') &&
-        isDirectlyConnected(adj, 'mb-gnd', 'ls-gnd');
-      const ledOk =
-        isDirectlyConnected(adj, 'mb-p0', 'mled-pos') &&
-        isDirectlyConnected(adj, 'mb-gnd', 'mled-neg');
-      if (sensorOk && ledOk) {
-        return {
-          severity: 'ok',
-          title: 'スマート自動ライト回路が完成！',
-          message: '入力（光センサー P2）と出力（LED P0）が連動します！',
-          tip: '「実行」を押して明るさスライダーを動かしてみよう！',
-          canRun: true,
-        };
-      }
-      return {
-        severity: 'incomplete',
-        title: sensorOk ? '光センサーOK！次は右のLEDをつなごう' : ledOk ? 'LEDはOK！次は左の光センサーをつなごう' : '5本の配線を完成させよう',
-        message: '光センサー（P2/3V/GND）と LED（P0/GND）をつなごう。',
-        canRun: false,
-      };
-    },
+    validate: makeSensorActuatorValidator({
+      sensorName: '光センサー',
+      actuatorName: 'LED',
+      sSig: 'ls-sig',
+      sVcc: 'ls-vcc',
+      sGnd: 'ls-gnd',
+      sPin: 'mb-p2',
+      aPos: 'mled-pos',
+      aNeg: 'mled-neg',
+      aPin: 'mb-p0',
+      okTitle: 'スマート自動ライト回路が完成！',
+      okMsg: '光センサー（P2）とLED（P0）が連動します！',
+      okTip: '「実行」で部屋の明るさスライダーを動かそう！',
+    }),
   },
 
-  // ======================== M7: POTENTIOMETER PWM DIMMER ========================
   {
     id: 'mission-pot-dimmer',
-    number: 7,
-    title: 'つまみでLEDの明るさを調光！',
+    number: 17,
+    theme: 'analog',
+    title: 'つまみ（可変抵抗）でLEDを無段階調光！',
     shortTitle: 'ダイヤル調光',
-    goal: '可変抵抗（ボリューム）でPWM調光！',
+    goal: '回転ボリュームでPWM調光を体験！',
     difficulty: '中級',
     rigKind: 'pot-dimmer',
-    description:
-      'クルクル回す回転ボリューム（可変抵抗）の値を P2 でアナログ読み取りし、P0 から PWMアナログ出力で LED の明るさを無段階コントロールしよう！',
-    steps: [
-      'ボリューム：P2→つまみSIG、3V→VCC、GND→GND',
-      '調光LED：P0→LED(+)、GND→LED(-)',
-      '「実行」してダイヤルを回すと明るさが滑らかに変わるよ！',
-    ],
-    caution: '可変抵抗は両端に3VとGNDをつなぎ、真ん中の足（SIG）から 0V〜3V の変化する電圧を取り出します！',
+    description: '回転可変抵抗（P2）の値を読み取り、P0からのPWMアナログ出力でLEDの明るさを0%〜100%滑らかに調整しよう！',
+    steps: ['ボリューム：3V→つまみ3V、P2→つまみSIG、GND→つまみGND', '調光LED：P0→LED(+)、GND→LED(-)', '「実行」してダイヤルスライダーを回してみよう！'],
+    caution: '可変抵抗の両端に3VとGNDをつなぐと、真ん中の足（SIG）から 0V〜3V の変化する電圧が取り出せます！',
     realParts: [
       { name: 'micro:bit V2 本体', qty: '1台' },
-      { name: '回転式可変抵抗（Bカーブ 10kΩ ポテンショメータ）', qty: '1個' },
-      { name: '高輝度LEDモジュール（またはLED＋220Ω抵抗）', qty: '1個' },
+      { name: '回転式可変抵抗（Bカーブ 10kΩ）', qty: '1個' },
+      { name: 'LEDモジュール（またはLED＋220Ω抵抗）', qty: '1個' },
       { name: 'ジャンパー線', qty: '5本' },
     ],
-    realSteps: [
-      '可変抵抗の3本足のうち、左右の端に 3V と GND、真ん中の足（ワイパー）を P2 につなごう',
-      'LEDの＋側を P0、−側を GND につなごう',
-      'MakeCodeで「アナログで読み取る P2」の値をそのまま「アナログで出力する P0」へ渡せば調光ライト完成！',
-    ],
-    makecodeBlocks: [
-      'ずっと {',
-      '  変数 [あかるさ] = アナログで読み取る 端子 [P2]',
-      '  アナログで出力する 端子 [P0] 値 [あかるさ]',
-      '}',
-    ],
+    realSteps: ['可変抵抗の左右を3VとGND、中央の足をP2へつなごう', 'LEDをP0(+)とGND(-)につなぎ、P2のアナログ読取値をP0へそのままアナログ出力しよう！'],
+    makecodeBlocks: ['ずっと {', '  アナログ出力 [P0] 値 (アナログ読取 [P2])', '}'],
     externalTerminals: [
-      { id: 'pot-vcc', label: '可変抵抗 電源（VCC）', shortLabel: 'つまみ3V', owner: 'pot', position: [-1.85, -3.25, 0.72], color: '#EF4444', polarity: 'positive' },
-      { id: 'pot-sig', label: '可変抵抗 中央出力（SIG）', shortLabel: 'つまみSIG', owner: 'pot', position: [-1.15, -3.25, 0.72], color: '#FACC15', polarity: 'signal' },
+      { id: 'pot-vcc', label: '可変抵抗 3V', shortLabel: 'つまみ3V', owner: 'pot', position: [-1.85, -3.25, 0.72], color: '#EF4444', polarity: 'positive' },
+      { id: 'pot-sig', label: '可変抵抗 中央SIG', shortLabel: 'つまみSIG', owner: 'pot', position: [-1.15, -3.25, 0.72], color: '#FACC15', polarity: 'signal' },
       { id: 'pot-gnd', label: '可変抵抗 GND', shortLabel: 'つまみGND', owner: 'pot', position: [-0.45, -3.25, 0.72], color: '#64748B', polarity: 'negative' },
       { id: 'dled-pos', label: '調光LED（＋）', shortLabel: 'LED(+)', owner: 'led', position: [0.95, -3.25, 0.72], color: '#38BDF8', polarity: 'positive' },
       { id: 'dled-neg', label: '調光LED（−）', shortLabel: 'LED(-)', owner: 'led', position: [1.65, -3.25, 0.72], color: '#64748B', polarity: 'negative' },
@@ -764,151 +1135,198 @@ export const WORKBENCH_MISSIONS: WorkbenchMission[] = [
       { from: 'mb-p0', to: 'dled-pos', color: '#38BDF8' },
       { from: 'mb-gnd', to: 'dled-neg', color: '#334155' },
     ],
-    validate: (wires) => {
-      const adj = buildAdjacency(wires);
-      const shortErr = checkPowerShorts(adj);
-      if (shortErr) return shortErr;
-      if (wires.length === 0) {
-        return { severity: 'incomplete', title: '可変抵抗と調光LEDをつなごう', message: 'つまみ（3V / P2 / GND）と LED（P0 / GND）をつなごう！', canRun: false };
-      }
-      if (isDirectlyConnected(adj, 'mb-p0', 'dled-neg') && isDirectlyConnected(adj, 'mb-gnd', 'dled-pos')) {
-        return { severity: 'warning', title: 'LEDの向きが逆です！', message: 'LED(+) を P0 に、LED(-) を GND につなぎ直そう！', canRun: false, reversePolarity: true };
-      }
-      // 可変抵抗の両端(VCC/GND)はどちらにつないでも電圧分圧として成立する（回転方向が逆になるだけ）！
-      const potPowerOk =
-        (isDirectlyConnected(adj, 'mb-3v', 'pot-vcc') && isDirectlyConnected(adj, 'mb-gnd', 'pot-gnd')) ||
-        (isDirectlyConnected(adj, 'mb-3v', 'pot-gnd') && isDirectlyConnected(adj, 'mb-gnd', 'pot-vcc'));
-      const potSigOk = isDirectlyConnected(adj, 'mb-p2', 'pot-sig');
-      const ledOk = isDirectlyConnected(adj, 'mb-p0', 'dled-pos') && isDirectlyConnected(adj, 'mb-gnd', 'dled-neg');
-
-      if (potPowerOk && potSigOk && ledOk) {
-        return {
-          severity: 'ok',
-          title: 'PWM ダイヤル調光回路が完成！',
-          message: 'つまみの角度（0〜1023）に合わせてLEDの明るさが滑らかに変わります！',
-          tip: '「実行」を押して、ダイヤルスライダーを0%〜100%に回してみよう！',
-          canRun: true,
-        };
-      }
-      return {
-        severity: 'incomplete',
-        title: '5本の配線を完成させよう',
-        message: '可変抵抗＝3V・P2(SIG)・GND、調光LED＝P0(+)・GND(-) を確認してね！',
-        canRun: false,
-      };
-    },
+    validate: makeSensorActuatorValidator({
+      sensorName: '可変抵抗',
+      actuatorName: '調光LED',
+      sSig: 'pot-sig',
+      sVcc: 'pot-vcc',
+      sGnd: 'pot-gnd',
+      sPin: 'mb-p2',
+      aPos: 'dled-pos',
+      aNeg: 'dled-neg',
+      aPin: 'mb-p0',
+      okTitle: 'PWMダイヤル調光回路が完成！',
+      okMsg: 'つまみの角度に合わせてLEDの明るさが無段階に変わります！',
+      okTip: '「実行」でダイヤルスライダーを回してみよう！',
+      reversibleSensorPower: true,
+    }),
   },
 
-  // ======================== M8: FULL-COLOR RGB LED ========================
   {
-    id: 'mission-rgb',
-    number: 8,
-    title: 'フルカラーRGB LEDを混色しよう',
-    shortTitle: 'フルカラーRGB',
-    goal: '光の三原色（R/G/B）を混ぜて発色！',
-    difficulty: '中級',
-    rigKind: 'rgb-led',
-    description:
-      '1つのLEDの中に赤(R)・緑(G)・青(B)の3色が入ったフルカラーRGB LEDモジュールを配線しよう。3色を混ぜると黄色・水色・ピンク・白色まで作れるよ！',
-    steps: [
-      'P0 → 赤(R)、P1 → 緑(G)、P2 → 青(B) をつなぐ',
-      'RGB LEDの GND → micro:bit の GND をつなぐ',
-      '「実行」してR・G・Bのスイッチで7色ミックスを試そう！',
-    ],
-    caution: '絵の具とちがい、光は赤＋緑＋青の3色を全部混ぜると「まっ白」になります（光の三原色）！',
+    id: 'mission-pot-servo',
+    number: 18,
+    theme: 'analog',
+    title: 'ダイヤルつまみでサーボを直接操縦！',
+    shortTitle: 'つまみ操縦ロボ',
+    goal: '可変抵抗の角度をサーボへリアルタイム連動！',
+    difficulty: 'チャレンジ',
+    rigKind: 'pot-servo',
+    description: '可変抵抗（P2）の回転角を0°〜180°に変換し、SG90サーボモーター（P1）へそのまま伝える「ロボットアーム操縦コントローラー」を作ろう！',
+    steps: ['可変抵抗：3V→つまみ3V、P2→つまみSIG、GND→つまみGND', 'サーボ：P1→サーボSIG、3V→サーボ3V、GND→サーボGND', '「実行」してつまみを回すとサーボがぴったり追従するよ！'],
+    caution: '0〜1023のアナログ値を「範囲を変換（map）」ブロックで0°〜180°に写すのはロボット制御の王道テクニックです！',
     realParts: [
       { name: 'micro:bit V2 本体', qty: '1台' },
-      { name: 'カソードコモン RGB LEDモジュール（抵抗内蔵）', qty: '1個', note: '単体RGB LEDの場合は220Ω抵抗×3本必要' },
-      { name: 'ジャンパー線 / ワニ口クリップ', qty: '4本' },
+      { name: '回転式可変抵抗 10kΩ', qty: '1個' },
+      { name: 'SG90 サーボモーター', qty: '1個' },
+      { name: 'ジャンパー線', qty: '6本' },
     ],
-    realSteps: [
-      '4本足RGB LEDの場合、いちばん長い足（共通マイナス）を GND につなごう',
-      'R→P0、G→P1、B→P2 にそれぞれ220Ω抵抗をはさんで接続しよう',
-      'MakeCodeでP0/P1/P2のON/OFFを組み合わせると、いろんな色のイルミネーションが作れるよ！',
-    ],
-    makecodeBlocks: [
-      '// 例：赤＋緑＝きいろ に光らせる',
-      'デジタルで出力する 端子 [P0] 値 [1]  // 赤 ON',
-      'デジタルで出力する 端子 [P1] 値 [1]  // 緑 ON',
-      'デジタルで出力する 端子 [P2] 値 [0]  // 青 OFF',
-    ],
+    realSteps: ['可変抵抗とサーボの3V同士・GND同士をそれぞれmicro:bitの3VとGNDへ共有接続しよう', '可変抵抗の中央→P2、サーボ信号→P1 につなごう', 'MakeCodeの「計算→範囲変換」で0〜1023を0〜180へ変換してサーボへ出力！'],
+    makecodeBlocks: ['ずっと {', '  角度 = 範囲変換(アナログ読取[P2], 0〜1023 → 0〜180)', '  サーボ出力 [P1] 角度 [角度]', '}'],
     externalTerminals: [
-      { id: 'rgb-r', label: 'RGB LED 赤(R)', shortLabel: 'R(赤)', owner: 'rgb', position: [-1.35, -3.25, 0.72], color: '#EF4444', polarity: 'positive' },
-      { id: 'rgb-g', label: 'RGB LED 緑(G)', shortLabel: 'G(緑)', owner: 'rgb', position: [-0.45, -3.25, 0.72], color: '#10B981', polarity: 'positive' },
-      { id: 'rgb-b', label: 'RGB LED 青(B)', shortLabel: 'B(青)', owner: 'rgb', position: [0.45, -3.25, 0.72], color: '#3B82F6', polarity: 'positive' },
-      { id: 'rgb-gnd', label: 'RGB LED 共通GND', shortLabel: 'GND', owner: 'rgb', position: [1.45, -3.25, 0.72], color: '#64748B', polarity: 'negative' },
+      { id: 'ps-pvcc', label: 'つまみ 3V', shortLabel: 'つまみ3V', owner: 'pot', position: [-2.05, -3.25, 0.72], color: '#EF4444', polarity: 'positive' },
+      { id: 'ps-psig', label: 'つまみ SIG', shortLabel: 'つまみSIG', owner: 'pot', position: [-1.35, -3.25, 0.72], color: '#FACC15', polarity: 'signal' },
+      { id: 'ps-pgnd', label: 'つまみ GND', shortLabel: 'つまみGND', owner: 'pot', position: [-0.65, -3.25, 0.72], color: '#64748B', polarity: 'negative' },
+      { id: 'ps-ssig', label: 'サーボ SIG', shortLabel: 'サーボSIG', owner: 'servo', position: [0.65, -3.25, 0.72], color: '#38BDF8', polarity: 'signal' },
+      { id: 'ps-svcc', label: 'サーボ 3V', shortLabel: 'サーボ3V', owner: 'servo', position: [1.35, -3.25, 0.72], color: '#EF4444', polarity: 'positive' },
+      { id: 'ps-sgnd', label: 'サーボ GND', shortLabel: 'サーボGND', owner: 'servo', position: [2.05, -3.25, 0.72], color: '#64748B', polarity: 'negative' },
     ],
     sampleWires: [
-      { from: 'mb-p0', to: 'rgb-r', color: '#EF4444' },
-      { from: 'mb-p1', to: 'rgb-g', color: '#10B981' },
-      { from: 'mb-p2', to: 'rgb-b', color: '#3B82F6' },
-      { from: 'mb-gnd', to: 'rgb-gnd', color: '#475569' },
+      { from: 'mb-3v', to: 'ps-pvcc', color: '#EF4444' },
+      { from: 'mb-p2', to: 'ps-psig', color: '#FACC15' },
+      { from: 'mb-gnd', to: 'ps-pgnd', color: '#475569' },
+      { from: 'mb-p1', to: 'ps-ssig', color: '#38BDF8' },
+      { from: 'mb-3v', to: 'ps-svcc', color: '#F87171' },
+      { from: 'mb-gnd', to: 'ps-sgnd', color: '#334155' },
     ],
-    validate: (wires) => {
-      const adj = buildAdjacency(wires);
-      const shortErr = checkPowerShorts(adj);
-      if (shortErr) return shortErr;
-      if (wires.length === 0) {
-        return { severity: 'incomplete', title: 'RGB 4本の線をつなごう', message: 'P0→R(赤)、P1→G(緑)、P2→B(青)、GND→GND をつなごう！', canRun: false };
-      }
-      if (isDirectlyConnected(adj, 'mb-3v', 'rgb-gnd')) {
-        return { severity: 'danger', title: 'GND端子が3Vにつながっています！', message: 'カソードコモン型のGNDは「GND」につなごう！', canRun: false, reversePolarity: true };
-      }
-      const ok =
-        isDirectlyConnected(adj, 'mb-p0', 'rgb-r') &&
-        isDirectlyConnected(adj, 'mb-p1', 'rgb-g') &&
-        isDirectlyConnected(adj, 'mb-p2', 'rgb-b') &&
-        isDirectlyConnected(adj, 'mb-gnd', 'rgb-gnd');
-      if (ok) {
-        return {
-          severity: 'ok',
-          title: 'フルカラーRGB回路が完成！',
-          message: '赤・緑・青の3チャンネルすべてが独立制御できるようになりました！',
-          tip: '「実行」を押して、R/G/Bボタンで光の混色を実験してみよう！',
-          canRun: true,
-        };
-      }
-      return { severity: 'incomplete', title: '4本すべてをつなぎ切ろう', message: 'P0→R(赤)、P1→G(緑)、P2→B(青)、GND→GND をチェックしてね！', canRun: false };
-    },
+    validate: makeSensorServoValidator({
+      sensorName: '可変抵抗',
+      sSig: 'ps-psig',
+      sVcc: 'ps-pvcc',
+      sGnd: 'ps-pgnd',
+      sPin: 'mb-p2',
+      svSig: 'ps-ssig',
+      svVcc: 'ps-svcc',
+      svGnd: 'ps-sgnd',
+      svPin: 'mb-p1',
+      okTitle: 'ロボットアーム操縦回路が完成！',
+      okMsg: 'つまみ（P2）とサーボ（P1）がリアルタイム連動します！',
+      okTip: '「実行」でつまみスライダーを動かしてみよう！',
+      reversibleSensorPower: true,
+    }),
   },
 
-  // ======================== M9: ULTRASONIC DISTANCE SENSOR ========================
+  {
+    id: 'mission-temp-alarm',
+    number: 19,
+    theme: 'analog',
+    title: '外部温度センサー（TMP36）熱中症アラーム',
+    shortTitle: '温度アラーム',
+    goal: '30℃以上で警告ランプが光る温度計！',
+    difficulty: '中級',
+    rigKind: 'temp-alarm',
+    description: 'micro:bit内蔵CPUより外気温を正確に測れるアナログ温度センサー「TMP36」（P2）と警告LED（P0）をつなぎ、30℃以上で熱中症警告を出そう！',
+    steps: ['TMP36：3V→温度VCC、P2→温度OUT、GND→温度GND', '警告LED：P0→警告(+)、GND→警告(-)', '「実行」して気温スライダーを30℃以上に上げてみよう！'],
+    caution: 'TMP36は平らな面を正面に見たとき「左=VCC、中=OUT、右=GND」です。逆につなぐと非常に熱くなるので要注意！',
+    realParts: [
+      { name: 'micro:bit V2 本体', qty: '1台' },
+      { name: 'アナログ温度センサー TMP36', qty: '1個', note: '平らな面を手前に見て 左3V・中OUT・右GND' },
+      { name: '赤色警告LEDモジュール', qty: '1個' },
+      { name: 'ジャンパー線', qty: '5本' },
+    ],
+    realSteps: ['TMP36の向きを確認して 左=3V、中=P2、右=GND に接続しよう', '計算式「温度(℃) = (アナログ値×3300÷1023 - 500) ÷ 10」で正確な気温になるよ！', '30℃以上のときP0をONにして赤ランプで注意喚起しよう！'],
+    makecodeBlocks: ['ずっと {', '  ミリボルト = アナログ読取[P2] * 3300 / 1023', '  気温 = (ミリボルト - 500) / 10', '  もし (気温 >= 30) なら { デジタル出力 [P0]=1 }', '  でなければ { デジタル出力 [P0]=0 }', '}'],
+    externalTerminals: [
+      { id: 'tmp-vcc', label: 'TMP36 電源（左 +3V）', shortLabel: '温度3V', owner: 'temp', position: [-1.85, -3.25, 0.72], color: '#EF4444', polarity: 'positive' },
+      { id: 'tmp-out', label: 'TMP36 出力（中 OUT）', shortLabel: '温度OUT', owner: 'temp', position: [-1.15, -3.25, 0.72], color: '#F59E0B', polarity: 'signal' },
+      { id: 'tmp-gnd', label: 'TMP36 GND（右）', shortLabel: '温度GND', owner: 'temp', position: [-0.45, -3.25, 0.72], color: '#64748B', polarity: 'negative' },
+      { id: 'tled-pos', label: '警告LED（＋）', shortLabel: '警告(+)', owner: 'led', position: [0.95, -3.25, 0.72], color: '#EF4444', polarity: 'positive' },
+      { id: 'tled-neg', label: '警告LED（−）', shortLabel: '警告(-)', owner: 'led', position: [1.65, -3.25, 0.72], color: '#64748B', polarity: 'negative' },
+    ],
+    sampleWires: [
+      { from: 'mb-3v', to: 'tmp-vcc', color: '#EF4444' },
+      { from: 'mb-p2', to: 'tmp-out', color: '#F59E0B' },
+      { from: 'mb-gnd', to: 'tmp-gnd', color: '#475569' },
+      { from: 'mb-p0', to: 'tled-pos', color: '#EF4444' },
+      { from: 'mb-gnd', to: 'tled-neg', color: '#334155' },
+    ],
+    validate: makeSensorActuatorValidator({
+      sensorName: '温度センサー(TMP36)',
+      actuatorName: '警告LED',
+      sSig: 'tmp-out',
+      sVcc: 'tmp-vcc',
+      sGnd: 'tmp-gnd',
+      sPin: 'mb-p2',
+      aPos: 'tled-pos',
+      aNeg: 'tled-neg',
+      aPin: 'mb-p0',
+      okTitle: '熱中症アラーム温度計が完成！',
+      okMsg: 'TMP36（P2）が30℃以上を検知すると警告LED（P0）が光ります！',
+      okTip: '「実行」で気温スライダーを30℃以上に上げてみよう！',
+    }),
+  },
+
+  {
+    id: 'mission-sound-sensor',
+    number: 20,
+    theme: 'analog',
+    title: '外部音センサーで拍手スイッチライト！',
+    shortTitle: '音センサーLED',
+    goal: '大きな音や拍手に反応してライト点灯！',
+    difficulty: '中級',
+    rigKind: 'sound-sensor-led',
+    description: '外部の高感度マイクモジュール（P2）とLED（P0）を配線しよう。離れた場所の拍手や声を検知してライトをパッと点けられるよ！',
+    steps: ['音センサー：P2→音SIG、3V→音VCC、GND→音GND', 'LEDモジュール：P0→LED(+)、GND→LED(-)', '「実行」して音量スライダーを60%以上にしてみよう！'],
+    caution: '外部音センサーは基板上の青いネジ（感度ボリューム）を回して、反応する音の大きさを微調整できます！',
+    realParts: [
+      { name: 'micro:bit V2 本体', qty: '1台' },
+      { name: 'アナログ音センサーモジュール（KY-037 / MAX9814）', qty: '1個' },
+      { name: '抵抗内蔵LEDモジュール', qty: '1個' },
+      { name: 'ジャンパー線', qty: '5本' },
+    ],
+    realSteps: ['音センサーのAO（アナログ出力）→P2、VCC→3V、GND→GND へ接続しよう', 'LEDをP0(+)とGND(-)につなぎ、しきい値（例：600）超えでLEDを点灯！'],
+    makecodeBlocks: ['ずっと {', '  もし (アナログ読取 [P2] > 600) なら { デジタル出力 [P0]=1 }', '  でなければ { デジタル出力 [P0]=0 }', '}'],
+    externalTerminals: [
+      { id: 'snd-sig', label: '音センサー 信号（SIG）', shortLabel: '音SIG', owner: 'sound', position: [-1.85, -3.25, 0.72], color: '#F59E0B', polarity: 'signal' },
+      { id: 'snd-vcc', label: '音センサー 電源（VCC）', shortLabel: '音VCC', owner: 'sound', position: [-1.15, -3.25, 0.72], color: '#EF4444', polarity: 'positive' },
+      { id: 'snd-gnd', label: '音センサー GND', shortLabel: '音GND', owner: 'sound', position: [-0.45, -3.25, 0.72], color: '#64748B', polarity: 'negative' },
+      { id: 'sled-pos', label: 'LEDモジュール（＋）', shortLabel: 'LED(+)', owner: 'led', position: [0.95, -3.25, 0.72], color: '#10B981', polarity: 'positive' },
+      { id: 'sled-neg', label: 'LEDモジュール（−）', shortLabel: 'LED(-)', owner: 'led', position: [1.65, -3.25, 0.72], color: '#64748B', polarity: 'negative' },
+    ],
+    sampleWires: [
+      { from: 'mb-p2', to: 'snd-sig', color: '#F59E0B' },
+      { from: 'mb-3v', to: 'snd-vcc', color: '#EF4444' },
+      { from: 'mb-gnd', to: 'snd-gnd', color: '#475569' },
+      { from: 'mb-p0', to: 'sled-pos', color: '#10B981' },
+      { from: 'mb-gnd', to: 'sled-neg', color: '#334155' },
+    ],
+    validate: makeSensorActuatorValidator({
+      sensorName: '音センサー',
+      actuatorName: 'LED',
+      sSig: 'snd-sig',
+      sVcc: 'snd-vcc',
+      sGnd: 'snd-gnd',
+      sPin: 'mb-p2',
+      aPos: 'sled-pos',
+      aNeg: 'sled-neg',
+      aPin: 'mb-p0',
+      okTitle: '拍手スイッチライト回路が完成！',
+      okMsg: '音センサー（P2）が大きな音を拾うとLED（P0）が光ります！',
+      okTip: '「実行」で音量スライダーを60%以上に上げてみよう！',
+    }),
+  },
+
+  // =========================================================================
+  // テーマE：検知センサー（M21〜M25）
+  // =========================================================================
   {
     id: 'mission-ultrasonic',
-    number: 9,
+    number: 21,
+    theme: 'detect',
     title: '超音波センサーで近づいたら警告！',
     shortTitle: '超音波距離計',
     goal: 'TrigとEchoの2本信号で距離を測る！',
     difficulty: 'チャレンジ',
     rigKind: 'ultrasonic',
-    description:
-      'コウモリみたいに超音波を出して跳ね返る時間から距離を測るセンサー（HC-SR04P 3.3V対応）を配線しよう。20cm以内に近づくと警告が鳴るよ！',
-    steps: [
-      '3V → センサー VCC、GND → センサー GND をつなぐ',
-      'P1 → TRIG（超音波を出す線）、P2 → ECHO（跳ね返りを受ける線）',
-      '「実行」して障害物スライダーをセンサーに近づけてみよう！',
-    ],
-    caution: '実物では必ず「3.3V動作対応の HC-SR04P / RCWL-1601」を使おう（5V専用品は3Vでは動きません）！',
+    description: '超音波を出して跳ね返る時間から距離を測るHC-SR04Pを配線しよう。20cm以内に障害物が近づくと警告が鳴るよ！',
+    steps: ['3V→VCC、GND→GND をつなぐ', 'P1→TRIG（送信）、P2→ECHO（受信）をつなぐ', '「実行」して障害物スライダーを20cm以下に近づけよう！'],
+    caution: '実物では必ず「3.3V動作対応の HC-SR04P / RCWL-1601」を使おう！',
     realParts: [
       { name: 'micro:bit V2 本体', qty: '1台' },
-      { name: '3.3V対応 超音波距離センサー（HC-SR04P）', qty: '1個', note: '5V専用HC-SR04ではなく3.3V対応版' },
-      { name: 'メス-ワニ口 ジャンパー線（または拡張ボード）', qty: '4本' },
+      { name: '3.3V対応 超音波距離センサー（HC-SR04P）', qty: '1個' },
+      { name: 'ジャンパー線', qty: '4本' },
     ],
-    realSteps: [
-      'MakeCodeの「拡張機能」から「sonar」を追加しておこう',
-      'VCC→3V、TRIG→P1、ECHO→P2、GND→GND の4本を配線しよう',
-      '「ping trig P1 echo P2 unit cm」ブロックで距離(cm)が測れ、20cm以下で内蔵スピーカーから警告音を鳴らせるよ！',
-    ],
-    makecodeBlocks: [
-      'ずっと {',
-      '  変数 [きょり] = sonar ping trig [P1] echo [P2] 単位 [cm]',
-      '  もし (きょり < 20) なら {',
-      '    アイコンを表示 [！] / 警告音を鳴らす',
-      '  } でなければ {',
-      '    数を表示 [きょり]',
-      '  }',
-      '}',
-    ],
+    realSteps: ['MakeCode拡張機能「sonar」を追加しよう', 'VCC→3V、TRIG→P1、ECHO→P2、GND→GND を接続しよう', '距離が20cm未満のとき警告アイコン＆アラームを鳴らそう！'],
+    makecodeBlocks: ['ずっと {', '  距離 = sonar ping trig[P1] echo[P2] 単位[cm]', '  もし (距離 < 20) なら { アイコン[！]; 警告音 }', '}'],
     externalTerminals: [
       { id: 'us-vcc', label: '超音波 VCC (+3V)', shortLabel: 'VCC', owner: 'ultrasonic', position: [-1.35, -3.25, 0.72], color: '#EF4444', polarity: 'positive' },
       { id: 'us-trig', label: '超音波 TRIG（送信）', shortLabel: 'TRIG', owner: 'ultrasonic', position: [-0.45, -3.25, 0.72], color: '#FACC15', polarity: 'signal' },
@@ -925,78 +1343,246 @@ export const WORKBENCH_MISSIONS: WorkbenchMission[] = [
       const adj = buildAdjacency(wires);
       const shortErr = checkPowerShorts(adj);
       if (shortErr) return shortErr;
-      if (wires.length === 0) {
-        return { severity: 'incomplete', title: '超音波センサーの4本をつなごう', message: '3V→VCC、P1→TRIG、P2→ECHO、GND→GND をつなごう！', canRun: false };
+      if (isConn(adj, 'mb-3v', 'us-gnd') || isConn(adj, 'mb-gnd', 'us-vcc')) {
+        return { severity: 'danger', title: '危険！電源VCCとGNDが逆です', message: 'VCC→3V、GND→GND に直そう！', canRun: false, reversePolarity: true };
       }
-      if (isDirectlyConnected(adj, 'mb-3v', 'us-gnd') || isDirectlyConnected(adj, 'mb-gnd', 'us-vcc')) {
-        return { severity: 'danger', title: '危険！電源のVCCとGNDが逆です', message: 'VCCは「3V」へ、GNDは「GND」へつなぎ直そう！', canRun: false, reversePolarity: true };
+      const pwrOk = isConn(adj, 'mb-3v', 'us-vcc') && isConn(adj, 'mb-gnd', 'us-gnd');
+      if (pwrOk && isConn(adj, 'mb-p1', 'us-echo') && isConn(adj, 'mb-p2', 'us-trig')) {
+        return { severity: 'warning', title: 'TRIG と ECHO が逆です！', message: 'P1→TRIG、P2→ECHO に入れ替えよう！', canRun: false };
       }
-      const pwrOk = isDirectlyConnected(adj, 'mb-3v', 'us-vcc') && isDirectlyConnected(adj, 'mb-gnd', 'us-gnd');
-      if (pwrOk && isDirectlyConnected(adj, 'mb-p1', 'us-echo') && isDirectlyConnected(adj, 'mb-p2', 'us-trig')) {
-        return {
-          severity: 'warning',
-          title: 'TRIG と ECHO が入れ替わっています！',
-          message: '送信（TRIG）が P1、受信（ECHO）が P2 になるよう入れ替えよう！',
-          canRun: false,
-        };
-      }
-      if (pwrOk && isDirectlyConnected(adj, 'mb-p1', 'us-trig') && isDirectlyConnected(adj, 'mb-p2', 'us-echo')) {
-        return {
-          severity: 'ok',
-          title: '超音波距離センサー配線完了！',
-          message: '送信(P1→TRIG)と受信(P2→ECHO)＋電源がバッチリつながりました！',
-          tip: '「実行」を押して障害物スライダーを20cm以下に近づけてみよう！',
-          canRun: true,
-        };
+      if (pwrOk && isConn(adj, 'mb-p1', 'us-trig') && isConn(adj, 'mb-p2', 'us-echo')) {
+        return { severity: 'ok', title: '超音波距離センサー配線完了！', message: '送信(P1)と受信(P2)が正しく接続されました！', tip: '「実行」で障害物を20cm以下に近づけてみよう！', canRun: true };
       }
       return { severity: 'incomplete', title: '4本すべてをつなぎ切ろう', message: '3V→VCC、P1→TRIG、P2→ECHO、GND→GND を確認してね！', canRun: false };
     },
   },
 
-  // ======================== M10: SOIL MOISTURE AUTO-WATERING PUMP ========================
+  {
+    id: 'mission-pir-light',
+    number: 22,
+    theme: 'detect',
+    title: '人感センサー（PIR）で自動玄関ライト！',
+    shortTitle: 'PIR人感ライト',
+    goal: '人の動き（赤外線）を検知して自動点灯！',
+    difficulty: '初級',
+    rigKind: 'pir-light',
+    description: '家の玄関ライトと同じ「PIR人感センサー」（P1）とLED（P0）をつなごう。白いドームの前を人が通るとパッと明かりが点くよ！',
+    steps: ['PIRセンサー：P1→人感OUT、3V→VCC、GND→GND', '玄関LED：P0→LED(+)、GND→LED(-)', '「実行」して「人が通る」スイッチを切り替えてみよう！'],
+    caution: 'PIRセンサーの白い多面体ドーム（フレネルレンズ）は、広い範囲から人の体温の赤外線を集めるレンズの役割をしています！',
+    realParts: [
+      { name: 'micro:bit V2 本体', qty: '1台' },
+      { name: '3.3V対応 PIR人感センサー（AM312 / SR501）', qty: '1個' },
+      { name: 'LEDモジュール', qty: '1個' },
+      { name: 'ジャンパー線', qty: '5本' },
+    ],
+    realSteps: ['PIRのVCC→3V、OUT→P1、GND→GND に接続しよう', 'LEDをP0(+)とGND(-)につなごう', 'P1が「1」になったらP0をONにして自動玄関ライト完成！'],
+    makecodeBlocks: ['ずっと {', '  もし (デジタル読取 [P1] = 1) なら { デジタル出力 [P0]=1 }', '  でなければ { デジタル出力 [P0]=0 }', '}'],
+    externalTerminals: [
+      { id: 'pir-out', label: 'PIR 出力（OUT）', shortLabel: '人感OUT', owner: 'pir', position: [-1.85, -3.25, 0.72], color: '#38BDF8', polarity: 'signal' },
+      { id: 'pir-vcc', label: 'PIR 電源（VCC）', shortLabel: '人感3V', owner: 'pir', position: [-1.15, -3.25, 0.72], color: '#EF4444', polarity: 'positive' },
+      { id: 'pir-gnd', label: 'PIR GND', shortLabel: '人感GND', owner: 'pir', position: [-0.45, -3.25, 0.72], color: '#64748B', polarity: 'negative' },
+      { id: 'pled-pos', label: '玄関LED（＋）', shortLabel: 'LED(+)', owner: 'led', position: [0.95, -3.25, 0.72], color: '#FACC15', polarity: 'positive' },
+      { id: 'pled-neg', label: '玄関LED（−）', shortLabel: 'LED(-)', owner: 'led', position: [1.65, -3.25, 0.72], color: '#64748B', polarity: 'negative' },
+    ],
+    sampleWires: [
+      { from: 'mb-p1', to: 'pir-out', color: '#38BDF8' },
+      { from: 'mb-3v', to: 'pir-vcc', color: '#EF4444' },
+      { from: 'mb-gnd', to: 'pir-gnd', color: '#475569' },
+      { from: 'mb-p0', to: 'pled-pos', color: '#FACC15' },
+      { from: 'mb-gnd', to: 'pled-neg', color: '#334155' },
+    ],
+    validate: makeSensorActuatorValidator({
+      sensorName: 'PIR人感センサー',
+      actuatorName: '玄関LED',
+      sSig: 'pir-out',
+      sVcc: 'pir-vcc',
+      sGnd: 'pir-gnd',
+      sPin: 'mb-p1',
+      aPos: 'pled-pos',
+      aNeg: 'pled-neg',
+      aPin: 'mb-p0',
+      okTitle: '人感自動ライト回路が完成！',
+      okMsg: 'PIRセンサー（P1）が人の動きを検知すると玄関LED（P0）が光ります！',
+      okTip: '「実行」を押して「人が通る」トグルを試そう！',
+    }),
+  },
+
+  {
+    id: 'mission-reed-door',
+    number: 23,
+    theme: 'detect',
+    title: '磁石でドア開閉！防犯リードスイッチ',
+    shortTitle: '磁石ドア防犯',
+    goal: '磁石が離れると防犯ブザーが鳴る！',
+    difficulty: '初級',
+    rigKind: 'reed-door',
+    description: '磁石が近づくと中の金属片がくっつく「磁気リードスイッチ」（P1）と防犯ブザー（P0）を配線し、ドアが開いて磁石が離れたら警報を鳴らそう！',
+    steps: ['リードスイッチの両足を P1 と GND につなぐ（向きなし）', '防犯ブザー(+)→P0、(-)→GND につなぐ', '「実行」して磁石スライダーを離してみよう！'],
+    caution: '防犯用の窓・ドア開閉センサーの多くはこのシンプルなリードスイッチと磁石のペアでできています！',
+    realParts: [
+      { name: 'micro:bit V2 本体', qty: '1台' },
+      { name: '磁気リードスイッチ ＋ 磁石（100均磁石でOK）', qty: '1組' },
+      { name: '圧電ブザー', qty: '1個' },
+      { name: 'ワニ口クリップ', qty: '4本' },
+    ],
+    realSteps: ['最初だけ「端子P1のプル設定(up)」を入れよう', 'リードスイッチをドア枠に、磁石をドア本体に貼り付けよう', 'ドアが開く（磁石が離れる）とP1が「1」になるので防犯ブザーを鳴らそう！'],
+    makecodeBlocks: ['最初だけ { 端子 [P1] のプル設定 [up] }', 'ずっと {', '  もし (デジタル読取 [P1] = 1) なら { 警告音を鳴らす } // ドア開放！', '}'],
+    externalTerminals: [
+      { id: 'rd-a', label: 'リードスイッチ（左）', shortLabel: '磁気左', owner: 'reed', position: [-1.55, -3.25, 0.72], color: '#38BDF8', polarity: 'neutral' },
+      { id: 'rd-b', label: 'リードスイッチ（右）', shortLabel: '磁気右', owner: 'reed', position: [-0.55, -3.25, 0.72], color: '#64748B', polarity: 'neutral' },
+      { id: 'rd-bz-pos', label: '防犯ブザー（＋）', shortLabel: 'ブザー(+)', owner: 'buzzer', position: [0.85, -3.25, 0.72], color: '#EF4444', polarity: 'positive' },
+      { id: 'rd-bz-neg', label: '防犯ブザー（−）', shortLabel: 'ブザー(-)', owner: 'buzzer', position: [1.65, -3.25, 0.72], color: '#64748B', polarity: 'negative' },
+    ],
+    sampleWires: [
+      { from: 'mb-p1', to: 'rd-a', color: '#38BDF8' },
+      { from: 'mb-gnd', to: 'rd-b', color: '#475569' },
+      { from: 'mb-p0', to: 'rd-bz-pos', color: '#EF4444' },
+      { from: 'mb-gnd', to: 'rd-bz-neg', color: '#334155' },
+    ],
+    validate: makeSwitchOutputValidator({
+      swName: 'リードスイッチ',
+      outName: '防犯ブザー',
+      swA: 'rd-a',
+      swB: 'rd-b',
+      swPin: 'mb-p1',
+      outPos: 'rd-bz-pos',
+      outNeg: 'rd-bz-neg',
+      outPin: 'mb-p0',
+      okTitle: '磁石ドア防犯センサー完成！',
+      okMsg: 'ドアが開いて磁石が離れると防犯ブザーが反応します！',
+      okTip: '「実行」で磁石スライダーを離して開閉テストしよう！',
+    }),
+  },
+
+  {
+    id: 'mission-touch-lamp',
+    number: 24,
+    theme: 'detect',
+    title: '外部タッチセンサーでスマートランプ！',
+    shortTitle: 'タッチランプ',
+    goal: '指でそっと触れると光る卓上ランプ！',
+    difficulty: '初級',
+    rigKind: 'touch-lamp',
+    description: '静電容量式の外部タッチセンサー（TTP223・P1）とウォームLEDランプ（P0）をつなぎ、おしゃれなタッチ式デスクランプを作ろう！',
+    steps: ['タッチセンサー：P1→SIG、3V→VCC、GND→GND', 'ランプLED：P0→ランプ(+)、GND→ランプ(-)', '「実行」してタッチパッドをポンッと触ってみよう！'],
+    caution: 'TTP223タッチセンサーは紙や薄いプラスチックの板の裏側に貼っても指に反応するので、工作ケースの中に隠せます！',
+    realParts: [
+      { name: 'micro:bit V2 本体', qty: '1台' },
+      { name: 'TTP223 静電容量タッチセンサーモジュール', qty: '1個' },
+      { name: '高輝度ウォームLEDモジュール', qty: '1個' },
+      { name: 'ジャンパー線', qty: '5本' },
+    ],
+    realSteps: ['タッチセンサーのI/O→P1、VCC→3V、GND→GND へ接続しよう', 'LEDをP0(+)とGND(-)につなぎ、タッチされるたびにON/OFFを反転させよう！'],
+    makecodeBlocks: ['ずっと {', '  もし (デジタル読取 [P1] = 1) なら {', '    ランプ状態 = (ランプ状態 でない)', '    デジタル出力 [P0] = ランプ状態; 一時停止 [300]', '  }', '}'],
+    externalTerminals: [
+      { id: 'tc-sig', label: 'タッチ 信号（SIG）', shortLabel: 'ﾀｯﾁSIG', owner: 'touch', position: [-1.85, -3.25, 0.72], color: '#38BDF8', polarity: 'signal' },
+      { id: 'tc-vcc', label: 'タッチ 電源（VCC）', shortLabel: 'ﾀｯﾁ3V', owner: 'touch', position: [-1.15, -3.25, 0.72], color: '#EF4444', polarity: 'positive' },
+      { id: 'tc-gnd', label: 'タッチ GND', shortLabel: 'ﾀｯﾁGND', owner: 'touch', position: [-0.45, -3.25, 0.72], color: '#64748B', polarity: 'negative' },
+      { id: 'tl-pos', label: 'ランプLED（＋）', shortLabel: 'ﾗﾝﾌﾟ(+)', owner: 'led', position: [0.95, -3.25, 0.72], color: '#FACC15', polarity: 'positive' },
+      { id: 'tl-neg', label: 'ランプLED（−）', shortLabel: 'ﾗﾝﾌﾟ(-)', owner: 'led', position: [1.65, -3.25, 0.72], color: '#64748B', polarity: 'negative' },
+    ],
+    sampleWires: [
+      { from: 'mb-p1', to: 'tc-sig', color: '#38BDF8' },
+      { from: 'mb-3v', to: 'tc-vcc', color: '#EF4444' },
+      { from: 'mb-gnd', to: 'tc-gnd', color: '#475569' },
+      { from: 'mb-p0', to: 'tl-pos', color: '#FACC15' },
+      { from: 'mb-gnd', to: 'tl-neg', color: '#334155' },
+    ],
+    validate: makeSensorActuatorValidator({
+      sensorName: 'タッチセンサー',
+      actuatorName: 'ランプLED',
+      sSig: 'tc-sig',
+      sVcc: 'tc-vcc',
+      sGnd: 'tc-gnd',
+      sPin: 'mb-p1',
+      aPos: 'tl-pos',
+      aNeg: 'tl-neg',
+      aPin: 'mb-p0',
+      okTitle: 'スマートタッチランプ回路が完成！',
+      okMsg: 'タッチセンサー（P1）を触るとランプ（P0）が切り替わります！',
+      okTip: '「実行」を押して3Dパッドまたはボタンをタッチしよう！',
+    }),
+  },
+
+  {
+    id: 'mission-ir-line',
+    number: 25,
+    theme: 'detect',
+    title: '赤外線ラインセンサー（ロボットカーの目）',
+    shortTitle: 'ライントレース',
+    goal: '白い床と黒いテープを見分けよう！',
+    difficulty: 'チャレンジ',
+    rigKind: 'ir-line',
+    description: 'ライントレースロボットに欠かせない赤外線反射センサー（TCRT5000・P2）と確認LED（P0）をつなぎ、黒い線を検知するしくみを体験しよう！',
+    steps: ['赤外線センサー：P2→IR-SIG、3V→VCC、GND→GND', '確認LED：P0→LED(+)、GND→LED(-)', '「実行」して床の位置スライダーで黒い線の上を通ってみよう！'],
+    caution: '白い紙は赤外線をよく跳ね返し、黒いビニールテープは赤外線を吸収する性質を利用して線を見分けています！',
+    realParts: [
+      { name: 'micro:bit V2 本体', qty: '1台' },
+      { name: '赤外線反射ラインセンサー（TCRT5000モジュール）', qty: '1個' },
+      { name: 'LEDモジュール ＋ 黒ビニールテープ', qty: '1セット' },
+      { name: 'ジャンパー線', qty: '5本' },
+    ],
+    realSteps: ['センサーのOUT→P2、VCC→3V、GND→GND を接続しよう', 'センサーを床から5〜10mm離して白い紙と黒テープの上で値の違いを確認しよう', '黒線を検知したらLED点灯（ロボットカーでは左右モーター制御へ応用！）'],
+    makecodeBlocks: ['ずっと {', '  もし (アナログ読取 [P2] > 600) なら {', '    デジタル出力 [P0]=1 // 黒い線の上を検知！', '  } でなければ { デジタル出力 [P0]=0 }', '}'],
+    externalTerminals: [
+      { id: 'ir-sig', label: '赤外線 信号（SIG）', shortLabel: 'IR-SIG', owner: 'ir', position: [-1.85, -3.25, 0.72], color: '#38BDF8', polarity: 'signal' },
+      { id: 'ir-vcc', label: '赤外線 電源（VCC）', shortLabel: 'IR-3V', owner: 'ir', position: [-1.15, -3.25, 0.72], color: '#EF4444', polarity: 'positive' },
+      { id: 'ir-gnd', label: '赤外線 GND', shortLabel: 'IR-GND', owner: 'ir', position: [-0.45, -3.25, 0.72], color: '#64748B', polarity: 'negative' },
+      { id: 'ir-led-pos', label: '検知LED（＋）', shortLabel: 'LED(+)', owner: 'led', position: [0.95, -3.25, 0.72], color: '#10B981', polarity: 'positive' },
+      { id: 'ir-led-neg', label: '検知LED（−）', shortLabel: 'LED(-)', owner: 'led', position: [1.65, -3.25, 0.72], color: '#64748B', polarity: 'negative' },
+    ],
+    sampleWires: [
+      { from: 'mb-p2', to: 'ir-sig', color: '#38BDF8' },
+      { from: 'mb-3v', to: 'ir-vcc', color: '#EF4444' },
+      { from: 'mb-gnd', to: 'ir-gnd', color: '#475569' },
+      { from: 'mb-p0', to: 'ir-led-pos', color: '#10B981' },
+      { from: 'mb-gnd', to: 'ir-led-neg', color: '#334155' },
+    ],
+    validate: makeSensorActuatorValidator({
+      sensorName: '赤外線ラインセンサー',
+      actuatorName: '検知LED',
+      sSig: 'ir-sig',
+      sVcc: 'ir-vcc',
+      sGnd: 'ir-gnd',
+      sPin: 'mb-p2',
+      aPos: 'ir-led-pos',
+      aNeg: 'ir-led-neg',
+      aPin: 'mb-p0',
+      okTitle: 'ライントレース検知回路が完成！',
+      okMsg: 'センサーが中央の黒線の上に来ると検知LEDが光ります！',
+      okTip: '「実行」でセンサー位置スライダーを中央(35〜65%)へ動かそう！',
+    }),
+  },
+
+  // =========================================================================
+  // テーマF：スマートIoT応用（M26〜M30）
+  // =========================================================================
   {
     id: 'mission-soil-pump',
-    number: 10,
+    number: 26,
+    theme: 'iot',
     title: '土が乾いたら自動水やりシステム！',
     shortTitle: '自動水やり機',
     goal: '土壌センサー×ポンプのスマート農業！',
     difficulty: 'チャレンジ',
     rigKind: 'soil-pump',
-    description:
-      '鉢植えの土のしめり具合を土壌水分センサー（P2）で測り、土が乾いたら水やりポンプ（P0駆動リレーモジュール）を自動回転させる自由研究の人気システムを作ろう！',
-    steps: [
-      '土壌センサー：P2→土SIG、3V→土VCC、GND→土GND',
-      '水やりポンプモジュール：P0→ポンプ(+)、GND→ポンプ(-)',
-      '「実行」して土のしめり具合スライダーを乾かしてみよう！',
-    ],
-    caution: '実物でモーターやポンプを動かすときは、micro:bitのピンから直接大電流を取らず、トランジスタやリレー付きポンプモジュール経由で安全に動かします！',
+    description: '鉢植えの土の水分を土壌センサー（P2）で測り、乾いたら水やりポンプ（P0リレー駆動）を自動回転させる自由研究の人気システムを作ろう！',
+    steps: ['土壌センサー：P2→土SIG、3V→土VCC、GND→土GND', '水やりポンプ：P0→ポンプ(+)、GND→ポンプ(-)', '「実行」して土の水分スライダーを35%以下にしてみよう！'],
+    caution: '実物の水中ポンプは必ずリレー／トランジスタ経由＋別電源で動かそう！',
     realParts: [
       { name: 'micro:bit V2 本体', qty: '1台' },
-      { name: '静電容量式または抵抗式 土壌水分センサー（3.3V）', qty: '1個' },
-      { name: 'リレーモジュール ＋ ミニ水中ポンプ（＋別電源電池）', qty: '1セット', note: 'micro:bit保護のためリレー経由で駆動' },
+      { name: '3.3V対応 土壌水分センサー', qty: '1個' },
+      { name: 'リレーモジュール ＋ ミニ水中ポンプ（＋別電池）', qty: '1セット' },
       { name: 'ジャンパー線', qty: '5本' },
     ],
-    realSteps: [
-      '土壌センサーを3V・GND・P2につなぎ、乾いた土と湿った土の数値（0〜1023）を測ってみよう',
-      'リレーモジュールの信号線をP0、GNDをGNDにつなごう',
-      'センサー値がしきい値（例：350）を下回ったらP0をONにして5秒間だけ水をあげよう！',
-    ],
-    makecodeBlocks: [
-      'ずっと {',
-      '  もし (アナログで読み取る 端子 [P2] < 350) なら {',
-      '    デジタルで出力する 端子 [P0] 値 [1]  // 水やり開始！',
-      '    一時停止 [3000]',
-      '    デジタルで出力する 端子 [P0] 値 [0]',
-      '  }',
-      '  一時停止 [10000]',
-      '}',
-    ],
+    realSteps: ['土壌センサーをP2/3V/GND、リレー制御をP0/GNDへつなごう', '乾いた土の数値（例：350未満）を下回ったら3秒だけ水やりしよう！'],
+    makecodeBlocks: ['ずっと {', '  もし (アナログ読取 [P2] < 350) なら {', '    デジタル出力 [P0]=1; 一時停止 [3000]; デジタル出力 [P0]=0', '  }', '}'],
     externalTerminals: [
-      { id: 'soil-sig', label: '土壌センサー 信号（SIG）', shortLabel: '土SIG', owner: 'soil', position: [-1.85, -3.25, 0.72], color: '#F59E0B', polarity: 'signal' },
-      { id: 'soil-vcc', label: '土壌センサー 電源（VCC）', shortLabel: '土VCC', owner: 'soil', position: [-1.15, -3.25, 0.72], color: '#EF4444', polarity: 'positive' },
-      { id: 'soil-gnd', label: '土壌センサー GND', shortLabel: '土GND', owner: 'soil', position: [-0.45, -3.25, 0.72], color: '#64748B', polarity: 'negative' },
-      { id: 'pump-pos', label: 'ポンプ制御 信号（＋）', shortLabel: 'ポンプ(+)', owner: 'pump', position: [0.95, -3.25, 0.72], color: '#38BDF8', polarity: 'positive' },
-      { id: 'pump-neg', label: 'ポンプ制御 GND（−）', shortLabel: 'ポンプ(-)', owner: 'pump', position: [1.65, -3.25, 0.72], color: '#64748B', polarity: 'negative' },
+      { id: 'soil-sig', label: '土壌 信号（SIG）', shortLabel: '土SIG', owner: 'soil', position: [-1.85, -3.25, 0.72], color: '#F59E0B', polarity: 'signal' },
+      { id: 'soil-vcc', label: '土壌 電源（VCC）', shortLabel: '土VCC', owner: 'soil', position: [-1.15, -3.25, 0.72], color: '#EF4444', polarity: 'positive' },
+      { id: 'soil-gnd', label: '土壌 GND', shortLabel: '土GND', owner: 'soil', position: [-0.45, -3.25, 0.72], color: '#64748B', polarity: 'negative' },
+      { id: 'pump-pos', label: 'ポンプ制御（＋）', shortLabel: 'ポンプ(+)', owner: 'pump', position: [0.95, -3.25, 0.72], color: '#38BDF8', polarity: 'positive' },
+      { id: 'pump-neg', label: 'ポンプ制御（−）', shortLabel: 'ポンプ(-)', owner: 'pump', position: [1.65, -3.25, 0.72], color: '#64748B', polarity: 'negative' },
     ],
     sampleWires: [
       { from: 'mb-p2', to: 'soil-sig', color: '#F59E0B' },
@@ -1005,43 +1591,221 @@ export const WORKBENCH_MISSIONS: WorkbenchMission[] = [
       { from: 'mb-p0', to: 'pump-pos', color: '#38BDF8' },
       { from: 'mb-gnd', to: 'pump-neg', color: '#334155' },
     ],
+    validate: makeSensorActuatorValidator({
+      sensorName: '土壌センサー',
+      actuatorName: '水やりポンプ',
+      sSig: 'soil-sig',
+      sVcc: 'soil-vcc',
+      sGnd: 'soil-gnd',
+      sPin: 'mb-p2',
+      aPos: 'pump-pos',
+      aNeg: 'pump-neg',
+      aPin: 'mb-p0',
+      okTitle: '自動水やりスマート農業回路が完成！',
+      okMsg: '土が乾くと自動でポンプが回転します！',
+      okTip: '「実行」で土のしめりスライダーを35%以下にしてみよう！',
+    }),
+  },
+
+  {
+    id: 'mission-rain-servo',
+    number: 27,
+    theme: 'iot',
+    title: '雨滴センサーで洗濯物の屋根を自動クローズ！',
+    shortTitle: '雨検知 自動屋根',
+    goal: '雨を検知するとサーボ屋根が自動で閉まる！',
+    difficulty: 'チャレンジ',
+    rigKind: 'rain-servo',
+    description: '金メッキのくし形プレートに雨粒が当たると反応する雨滴センサー（P2）と屋根開閉サーボ（P1）をつなぎ、雨が降ったら自動で洗濯物を守る屋根を閉じよう！',
+    steps: ['雨滴センサー：P2→雨SIG、3V→雨3V、GND→雨GND', '屋根サーボ：P1→屋根SIG、3V→屋根3V、GND→屋根GND', '「実行」して雨量スライダーを50%以上に上げてみよう！'],
+    caution: '雨滴センサーのプレートに水滴が乗ると電気の通りやすさが変わり、P2の電圧が変化して雨を検知できます！',
+    realParts: [
+      { name: 'micro:bit V2 本体', qty: '1台' },
+      { name: '雨滴センサーモジュール（3.3V対応）', qty: '1個' },
+      { name: 'SG90 サーボモーター ＋ プラ板屋根', qty: '1セット' },
+      { name: 'ジャンパー線', qty: '6本' },
+    ],
+    realSteps: ['雨滴センサー(P2/3V/GND)と屋根サーボ(P1/3V/GND)を配線しよう', '3VとGNDは2つで共有しよう', '雨を検知したら屋根サーボを0°（閉）、晴れたら90°（開）に動かそう！'],
+    makecodeBlocks: ['ずっと {', '  もし (アナログ読取 [P2] > 500) なら {', '    サーボ出力 [P1] 角度 [0]   // 雨検知：屋根クローズ！', '  } でなければ { サーボ出力 [P1] 角度 [90] }', '}'],
+    externalTerminals: [
+      { id: 'rn-sig', label: '雨滴 SIG', shortLabel: '雨SIG', owner: 'rain', position: [-2.05, -3.25, 0.72], color: '#38BDF8', polarity: 'signal' },
+      { id: 'rn-vcc', label: '雨滴 3V', shortLabel: '雨3V', owner: 'rain', position: [-1.35, -3.25, 0.72], color: '#EF4444', polarity: 'positive' },
+      { id: 'rn-gnd', label: '雨滴 GND', shortLabel: '雨GND', owner: 'rain', position: [-0.65, -3.25, 0.72], color: '#64748B', polarity: 'negative' },
+      { id: 'rn-ssig', label: '屋根サーボ SIG', shortLabel: '屋根SIG', owner: 'servo', position: [0.65, -3.25, 0.72], color: '#FACC15', polarity: 'signal' },
+      { id: 'rn-svcc', label: '屋根サーボ 3V', shortLabel: '屋根3V', owner: 'servo', position: [1.35, -3.25, 0.72], color: '#EF4444', polarity: 'positive' },
+      { id: 'rn-sgnd', label: '屋根サーボ GND', shortLabel: '屋根GND', owner: 'servo', position: [2.05, -3.25, 0.72], color: '#64748B', polarity: 'negative' },
+    ],
+    sampleWires: [
+      { from: 'mb-p2', to: 'rn-sig', color: '#38BDF8' },
+      { from: 'mb-3v', to: 'rn-vcc', color: '#EF4444' },
+      { from: 'mb-gnd', to: 'rn-gnd', color: '#475569' },
+      { from: 'mb-p1', to: 'rn-ssig', color: '#FACC15' },
+      { from: 'mb-3v', to: 'rn-svcc', color: '#F87171' },
+      { from: 'mb-gnd', to: 'rn-sgnd', color: '#334155' },
+    ],
+    validate: makeSensorServoValidator({
+      sensorName: '雨滴センサー',
+      sSig: 'rn-sig',
+      sVcc: 'rn-vcc',
+      sGnd: 'rn-gnd',
+      sPin: 'mb-p2',
+      svSig: 'rn-ssig',
+      svVcc: 'rn-svcc',
+      svGnd: 'rn-sgnd',
+      svPin: 'mb-p1',
+      okTitle: '雨検知・自動屋根システム完成！',
+      okMsg: '雨が降るとサーボ屋根が自動で閉じます！',
+      okTip: '「実行」で雨量スライダーを50%以上にしてみよう！',
+    }),
+  },
+
+  {
+    id: 'mission-tilt-alarm',
+    number: 28,
+    theme: 'iot',
+    title: '転倒アラーム（傾斜スイッチ＋ブザー＋LED）',
+    shortTitle: '転倒アラーム',
+    goal: '傾きを検知して音と光で同時に警告！',
+    difficulty: 'チャレンジ',
+    rigKind: 'tilt-alarm',
+    description: '中に金属ボールが入った傾斜（チルト）スイッチ（P1）と、警報ブザー（P0）・赤LED（P2）の3部品をつなぎ、荷物が傾いたら音と光で知らせよう！',
+    steps: ['傾斜スイッチの両足を P1 と GND につなぐ（向きなし）', '警報ブザー(+)→P0、赤LED(+)→P2 をつなぐ', 'ブザー(-) と 赤LED(-) も GND につないで「実行」！'],
+    caution: '3つの部品すべてのマイナスをGNDへまとめる「スター型コモンGND」の良い練習になります！',
+    realParts: [
+      { name: 'micro:bit V2 本体', qty: '1台' },
+      { name: 'ボール型傾斜スイッチ（SW-520D）', qty: '1個' },
+      { name: '圧電ブザー ＋ 赤色LEDモジュール', qty: '各1個' },
+      { name: 'ジャンパー線', qty: '6本' },
+    ],
+    realSteps: ['最初だけ「端子P1のプル設定(up)」を入れよう', '傾斜スイッチ(P1/GND)・ブザー(P0/GND)・赤LED(P2/GND)を配線しよう', '傾きを検知したらブザーと赤LEDを同時にON！'],
+    makecodeBlocks: ['最初だけ { 端子 [P1] のプル設定 [up] }', 'ずっと {', '  もし (デジタル読取 [P1] = 0) なら {', '    デジタル出力 [P2]=1; 警告音 [P0] // 転倒警告！', '  } でなければ { デジタル出力 [P2]=0 }', '}'],
+    externalTerminals: [
+      { id: 'tl-sw-a', label: '傾斜スイッチ（左）', shortLabel: '傾き左', owner: 'tilt', position: [-2.05, -3.25, 0.72], color: '#38BDF8', polarity: 'neutral' },
+      { id: 'tl-sw-b', label: '傾斜スイッチ（右）', shortLabel: '傾き右', owner: 'tilt', position: [-1.35, -3.25, 0.72], color: '#64748B', polarity: 'neutral' },
+      { id: 'tl-bz-pos', label: '警報ブザー（＋）', shortLabel: 'ブザー(+)', owner: 'buzzer', position: [-0.35, -3.25, 0.72], color: '#F59E0B', polarity: 'positive' },
+      { id: 'tl-bz-neg', label: '警報ブザー（−）', shortLabel: 'ブザー(-)', owner: 'buzzer', position: [0.35, -3.25, 0.72], color: '#64748B', polarity: 'negative' },
+      { id: 'tl-ld-pos', label: '赤警告LED（＋）', shortLabel: '赤LED(+)', owner: 'led', position: [1.35, -3.25, 0.72], color: '#EF4444', polarity: 'positive' },
+      { id: 'tl-ld-neg', label: '赤警告LED（−）', shortLabel: '赤LED(-)', owner: 'led', position: [2.05, -3.25, 0.72], color: '#64748B', polarity: 'negative' },
+    ],
+    sampleWires: [
+      { from: 'mb-p1', to: 'tl-sw-a', color: '#38BDF8' },
+      { from: 'mb-gnd', to: 'tl-sw-b', color: '#475569' },
+      { from: 'mb-p0', to: 'tl-bz-pos', color: '#F59E0B' },
+      { from: 'mb-gnd', to: 'tl-bz-neg', color: '#334155' },
+      { from: 'mb-p2', to: 'tl-ld-pos', color: '#EF4444' },
+      { from: 'mb-gnd', to: 'tl-ld-neg', color: '#475569' },
+    ],
     validate: (wires) => {
       const adj = buildAdjacency(wires);
       const shortErr = checkPowerShorts(adj);
       if (shortErr) return shortErr;
-      if (wires.length === 0) {
-        return { severity: 'incomplete', title: '土壌センサーと水やりポンプをつなごう', message: '土壌センサー（P2/3V/GND）とポンプ制御（P0/GND）の5本をつなごう！', canRun: false };
-      }
       if (
-        isDirectlyConnected(adj, 'mb-3v', 'soil-gnd') ||
-        isDirectlyConnected(adj, 'mb-gnd', 'soil-vcc') ||
-        (isDirectlyConnected(adj, 'mb-p0', 'pump-neg') && isDirectlyConnected(adj, 'mb-gnd', 'pump-pos'))
+        (isConn(adj, 'mb-p0', 'tl-bz-neg') && isConn(adj, 'mb-gnd', 'tl-bz-pos')) ||
+        (isConn(adj, 'mb-p2', 'tl-ld-neg') && isConn(adj, 'mb-gnd', 'tl-ld-pos'))
       ) {
-        return { severity: 'danger', title: 'プラスとマイナスが逆の配線があります', message: '土VCCは3V、ポンプ(+)はP0、GND系はすべてGNDへつなごう！', canRun: false, reversePolarity: true };
+        return { severity: 'warning', title: 'ブザーまたはLEDが逆向きです', message: 'ブザー(+)→P0、赤LED(+)→P2、(-)はすべてGNDへ！', canRun: false, reversePolarity: true };
       }
-      const soilOk =
-        isDirectlyConnected(adj, 'mb-p2', 'soil-sig') &&
-        isDirectlyConnected(adj, 'mb-3v', 'soil-vcc') &&
-        isDirectlyConnected(adj, 'mb-gnd', 'soil-gnd');
-      const pumpOk =
-        isDirectlyConnected(adj, 'mb-p0', 'pump-pos') &&
-        isDirectlyConnected(adj, 'mb-gnd', 'pump-neg');
-
-      if (soilOk && pumpOk) {
-        return {
-          severity: 'ok',
-          title: '自動水やりスマート農業回路が完成！',
-          message: '土の水分量（P2）に応じて水やりポンプ（P0）が自動で作動します！',
-          tip: '「実行」を押して、土のしめりスライダーを35%以下（乾燥）にしてみよう！',
-          canRun: true,
-        };
+      const swOk = (isConn(adj, 'mb-p1', 'tl-sw-a') && isConn(adj, 'mb-gnd', 'tl-sw-b')) || (isConn(adj, 'mb-p1', 'tl-sw-b') && isConn(adj, 'mb-gnd', 'tl-sw-a'));
+      const bzOk = isConn(adj, 'mb-p0', 'tl-bz-pos') && isConn(adj, 'mb-gnd', 'tl-bz-neg');
+      const ldOk = isConn(adj, 'mb-p2', 'tl-ld-pos') && isConn(adj, 'mb-gnd', 'tl-ld-neg');
+      if (swOk && bzOk && ldOk) {
+        return { severity: 'ok', title: '音＆光の転倒アラームが完成！', message: '傾斜スイッチ(P1)・ブザー(P0)・赤LED(P2)すべてOK！', tip: '「実行」で傾きスライダーを45°以上傾けてみよう！', canRun: true };
       }
-      return {
-        severity: 'incomplete',
-        title: soilOk ? '土壌センサーOK！次はポンプをつなごう' : pumpOk ? 'ポンプOK！次は土壌センサーをつなごう' : '5本の配線を完成させよう',
-        message: '土壌センサー（P2/3V/GND）と ポンプ制御（P0/GND）を確認してね！',
-        canRun: false,
-      };
+      return { severity: 'incomplete', title: '3部品（計6本）をつなぎ切ろう', message: '傾き(P1/GND)、ブザー(P0/GND)、赤LED(P2/GND) を確認してね！', canRun: false };
     },
+  },
+
+  {
+    id: 'mission-fire-fan',
+    number: 29,
+    theme: 'iot',
+    title: '炎・煙警戒モニター＆自動換気ファン！',
+    shortTitle: '炎検知・換気扇',
+    goal: '危険検知で換気ファン回転＆警報発動！',
+    difficulty: 'チャレンジ',
+    rigKind: 'fire-fan',
+    description: '炎や煙を検知するセンサー（P2）と、自動換気DCファン（P0）・警報ブザー（P1）を連携させた防災スマートシステムを配線しよう！',
+    steps: ['炎センサー：P2→炎SIG、3V→炎3V、GND→炎GND', '換気ファン：P0→ファンSIG、3V→ファン3V、GND→ファンGND', '「実行」して炎レベルを50%以上に上げてみよう！'],
+    caution: '実物の防災装置と同じく「検知（入力）→ 自動対応（ファン＋警報）」を1枚のマイコンで組めるのが電子工作の醍醐味です！',
+    realParts: [
+      { name: 'micro:bit V2 本体', qty: '1台' },
+      { name: '赤外線炎センサーモジュール（KY-026 3.3V）', qty: '1個' },
+      { name: 'DCファンモーターモジュール（ドライバ内蔵）', qty: '1個' },
+      { name: 'ジャンパー線', qty: '6本' },
+    ],
+    realSteps: ['炎センサー(P2/3V/GND)とDCファン(P0/3V/GND)を配線しよう', '炎を検知したら換気ファン（P0）を最大出力＋micro:bit内蔵スピーカーから警告音を鳴らそう！'],
+    makecodeBlocks: ['ずっと {', '  もし (アナログ読取 [P2] > 500) なら {', '    アナログ出力 [P0] 値 [1023] // 換気ファン全開！', '    警告音を鳴らす', '  } でなければ { アナログ出力 [P0] 値 [0] }', '}'],
+    externalTerminals: [
+      { id: 'fr-sig', label: '炎センサー SIG', shortLabel: '炎SIG', owner: 'fire', position: [-2.05, -3.25, 0.72], color: '#F59E0B', polarity: 'signal' },
+      { id: 'fr-vcc', label: '炎センサー 3V', shortLabel: '炎3V', owner: 'fire', position: [-1.35, -3.25, 0.72], color: '#EF4444', polarity: 'positive' },
+      { id: 'fr-gnd', label: '炎センサー GND', shortLabel: '炎GND', owner: 'fire', position: [-0.65, -3.25, 0.72], color: '#64748B', polarity: 'negative' },
+      { id: 'fr-fsig', label: '換気ファン SIG', shortLabel: '換気SIG', owner: 'fan', position: [0.65, -3.25, 0.72], color: '#38BDF8', polarity: 'signal' },
+      { id: 'fr-fvcc', label: '換気ファン 3V', shortLabel: '換気3V', owner: 'fan', position: [1.35, -3.25, 0.72], color: '#EF4444', polarity: 'positive' },
+      { id: 'fr-fgnd', label: '換気ファン GND', shortLabel: '換気GND', owner: 'fan', position: [2.05, -3.25, 0.72], color: '#64748B', polarity: 'negative' },
+    ],
+    sampleWires: [
+      { from: 'mb-p2', to: 'fr-sig', color: '#F59E0B' },
+      { from: 'mb-3v', to: 'fr-vcc', color: '#EF4444' },
+      { from: 'mb-gnd', to: 'fr-gnd', color: '#475569' },
+      { from: 'mb-p0', to: 'fr-fsig', color: '#38BDF8' },
+      { from: 'mb-3v', to: 'fr-fvcc', color: '#F87171' },
+      { from: 'mb-gnd', to: 'fr-fgnd', color: '#334155' },
+    ],
+    validate: makeSensorServoValidator({
+      sensorName: '炎センサー',
+      sSig: 'fr-sig',
+      sVcc: 'fr-vcc',
+      sGnd: 'fr-gnd',
+      sPin: 'mb-p2',
+      svSig: 'fr-fsig',
+      svVcc: 'fr-fvcc',
+      svGnd: 'fr-fgnd',
+      svPin: 'mb-p0',
+      okTitle: '防災・自動換気システムが完成！',
+      okMsg: '炎センサー(P2)が危険を検知すると換気ファン(P0)が全開回転します！',
+      okTip: '「実行」で危険度スライダーを50%以上に上げてみよう！',
+    }),
+  },
+
+  {
+    id: 'mission-relay-lamp',
+    number: 30,
+    theme: 'iot',
+    title: '電磁リレーで外部大電流ライトを安全制御！',
+    shortTitle: '電磁リレー制御',
+    goal: '小さな信号で大きな電気を「カチッ」と切替！',
+    difficulty: 'チャレンジ',
+    rigKind: 'relay-lamp',
+    description: 'micro:bitの小さな3V信号（P0）で電磁石スイッチ（リレー）を「カチッ！」と切り替え、別系統の大電力ライトを安全にON/OFFする仕組みを学ぼう！',
+    steps: ['P0 → リレー制御入力（IN）をつなぐ', '3V → リレー電源（VCC）、GND → GND をつなぐ', '「実行」してリレーON/OFFの「カチッ！」を体験しよう！'],
+    caution: 'リレーを使うと、micro:bitの弱い電気と大電力回路を完全に切り離して（絶縁して）安全に制御できます！',
+    realParts: [
+      { name: 'micro:bit V2 本体', qty: '1台' },
+      { name: '3.3V駆動 1chリレーモジュール（フォトカプラ付き推奨）', qty: '1個' },
+      { name: '電池駆動LEDライト（別電源 5V〜12V）', qty: '1セット', note: '※安全な低電圧電池回路で実験しよう（家庭用100Vは厳禁）' },
+      { name: 'ジャンパー線', qty: '3本' },
+    ],
+    realSteps: ['micro:bit側：IN→P0、VCC→3V、GND→GND の3本を接続しよう', 'リレーの接点側（COM と NO）に、電池駆動ライトのスイッチ線を割り込ませよう', 'P0をONにすると「カチッ」と電磁石が動いて別電源のライトが明るく点くよ！'],
+    makecodeBlocks: ['ボタンAが押されたとき { デジタル出力 [P0] 値 [1] // リレーON！ }', 'ボタンBが押されたとき { デジタル出力 [P0] 値 [0] // リレーOFF }'],
+    externalTerminals: [
+      { id: 'rl-in', label: 'リレー 制御入力（IN）', shortLabel: 'IN(信号)', owner: 'relay', position: [-1.0, -3.25, 0.72], color: '#38BDF8', polarity: 'signal' },
+      { id: 'rl-vcc', label: 'リレー 電源（VCC）', shortLabel: 'VCC', owner: 'relay', position: [0.0, -3.25, 0.72], color: '#EF4444', polarity: 'positive' },
+      { id: 'rl-gnd', label: 'リレー GND', shortLabel: 'GND', owner: 'relay', position: [1.0, -3.25, 0.72], color: '#64748B', polarity: 'negative' },
+    ],
+    sampleWires: [
+      { from: 'mb-p0', to: 'rl-in', color: '#38BDF8' },
+      { from: 'mb-3v', to: 'rl-vcc', color: '#EF4444' },
+      { from: 'mb-gnd', to: 'rl-gnd', color: '#475569' },
+    ],
+    validate: make3PinValidator({
+      sigId: 'rl-in',
+      vccId: 'rl-vcc',
+      gndId: 'rl-gnd',
+      expectedPin: 'mb-p0',
+      name: '電磁リレーモジュール',
+      okTitle: '電磁リレー制御回路が完成！',
+      okMsg: '小さなP0信号で別電源の強力ライトを安全にON/OFFできます！',
+      okTip: '「実行」を押してリレーON/OFFスイッチを切り替えてみよう！',
+    }),
   },
 ];

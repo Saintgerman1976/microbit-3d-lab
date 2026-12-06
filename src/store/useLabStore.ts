@@ -50,7 +50,7 @@ export function playToneNote(freq: number, enabled: boolean, duration = 0.22) {
 }
 
 export function playLabSound(
-  type: 'click' | 'correct' | 'wrong' | 'solder' | 'melody' | 'buzz-warn' | 'wire',
+  type: 'click' | 'correct' | 'wrong' | 'solder' | 'melody' | 'buzz-warn' | 'wire' | 'chime' | 'relay',
   enabled: boolean
 ) {
   if (!enabled) return;
@@ -80,6 +80,9 @@ export function playLabSound(
 
   if (type === 'click') {
     playTone(680, now, 0.06, 'sine', 0.06);
+  } else if (type === 'relay') {
+    playTone(1200, now, 0.03, 'square', 0.05);
+    playTone(420, now + 0.025, 0.04, 'triangle', 0.06);
   } else if (type === 'wire') {
     playTone(520, now, 0.06, 'triangle', 0.06);
     playTone(780, now + 0.05, 0.08, 'triangle', 0.06);
@@ -97,6 +100,9 @@ export function playLabSound(
   } else if (type === 'buzz-warn') {
     playTone(165, now, 0.18, 'sawtooth', 0.07);
     playTone(155, now + 0.2, 0.22, 'sawtooth', 0.07);
+  } else if (type === 'chime') {
+    playTone(659.25, now, 0.24, 'sine', 0.09);
+    playTone(523.25, now + 0.24, 0.42, 'sine', 0.09);
   } else if (type === 'melody') {
     const notes = [523.25, 587.33, 659.25, 783.99, 659.25, 1046.5];
     notes.forEach((f, i) => playTone(f, now + i * 0.12, 0.14, 'square', 0.045));
@@ -125,18 +131,15 @@ const WIRE_PALETTE = ['#F59E0B', '#EF4444', '#38BDF8', '#10B981', '#FACC15', '#4
 export type TrafficPhase = 'green' | 'yellow' | 'red';
 
 interface LabState {
-  // Navigation & Global UI
   mode: LabMode;
   compareOpen: boolean;
   compareTab: 'compare' | 'pinout';
   soundEnabled: boolean;
 
-  // Camera & Scene (視点はユーザー明示操作時のみ変更！)
   cameraGoal: CameraGoal | null;
   autoRotate: boolean;
   showLabels: boolean;
 
-  // Lesson & Interactive Hardware
   selectedPartId: PartId | null;
   hoveredPartId: PartId | null;
   discoveredParts: PartId[];
@@ -147,7 +150,6 @@ interface LabState {
   micActive: boolean;
   speakerPlaying: boolean;
 
-  // Quiz
   quizOrder: string[];
   quizIndex: number;
   quizHintLevel: number;
@@ -160,7 +162,6 @@ interface LabState {
   quizRecords: QuizRecord[];
   quizFinished: boolean;
 
-  // Assembly
   installedParts: PartId[];
   pickedTrayPartId: PartId | null;
   flyingPart: { partId: PartId; startedAt: number } | null;
@@ -168,7 +169,7 @@ interface LabState {
   assemblyStartedAt: number | null;
   assemblyCompletedSeconds: number | null;
 
-  // Workbench (10実験対応)
+  // Workbench (全30ミッション対応)
   activeMissionId: string;
   wires: WireConnection[];
   pendingTerminalId: string | null;
@@ -176,8 +177,9 @@ interface LabState {
   isRunning: boolean;
   completedMissions: string[];
 
-  // Workbench 各実験用インタラクティブ制御パラメータ
+  // インタラクティブ制御パラメータ（全30ミッション共通・専用）
   servoAngle: number;
+  servoAngle2: number;
   servoAutoSweep: boolean;
   ambientLight: number;
   trafficPhase: TrafficPhase;
@@ -187,6 +189,9 @@ interface LabState {
   rgbState: { r: boolean; g: boolean; b: boolean };
   distanceCm: number;
   soilMoisture: number;
+  simLevel: number; // 0..100 汎用スライダー（風量・温度・音量・雨量・傾き・炎・黒線・磁石距離など）
+  simToggle: boolean; // 汎用スイッチ（踏切閉鎖・人感検知・タッチランプ・リレーON・バイブONなど）
+  simMode: number; // 0 | 1 | 2 汎用パターン切替（NeoPixelパターン・レベルメーター等）
 
   // Actions
   setMode: (mode: LabMode) => void;
@@ -206,7 +211,6 @@ interface LabState {
     action: 'button-a' | 'button-b' | 'touch-logo' | 'reset' | 'speaker' | 'mic'
   ) => void;
 
-  // Quiz actions
   answerQuizPart: (partId: PartId) => void;
   revealQuizHint: () => void;
   setQuizConfidence: (level: ConfidenceLevel) => void;
@@ -214,7 +218,6 @@ interface LabState {
   nextQuizQuestion: () => void;
   restartQuiz: (missedOnly?: boolean) => void;
 
-  // Assembly actions
   pickTrayPart: (partId: PartId | null) => void;
   placePartOnBoard: (targetPartId: PartId) => void;
   completeFlyIn: (partId: PartId) => void;
@@ -222,7 +225,6 @@ interface LabState {
   resetAssembly: () => void;
   autoAssembleNext: () => void;
 
-  // Workbench actions
   selectMission: (missionId: string) => void;
   clickTerminal: (terminalId: string) => void;
   cancelPendingTerminal: () => void;
@@ -231,6 +233,7 @@ interface LabState {
   applySampleWires: () => void;
   toggleRunCircuit: () => void;
   setServoAngle: (angle: number) => void;
+  setServoAngle2: (angle: number) => void;
   setServoAutoSweep: (on: boolean) => void;
   setAmbientLight: (val: number) => void;
   setTrafficPhase: (phase: TrafficPhase) => void;
@@ -241,6 +244,9 @@ interface LabState {
   setRgbPreset: (r: boolean, g: boolean, b: boolean) => void;
   setDistanceCm: (cm: number) => void;
   setSoilMoisture: (val: number) => void;
+  setSimLevel: (val: number) => void;
+  setSimToggle: (on: boolean) => void;
+  setSimMode: (mode: number) => void;
   setSelectedWireColor: (color: string) => void;
 }
 
@@ -260,7 +266,6 @@ export const useLabStore = create<LabState>((set, get) => ({
   compareTab: 'compare',
   soundEnabled: true,
 
-  // 初期状態は null（Canvas初期カメラをそのまま維持し、勝手な視点移動をしない）
   cameraGoal: null,
   autoRotate: false,
   showLabels: true,
@@ -298,6 +303,7 @@ export const useLabStore = create<LabState>((set, get) => ({
   completedMissions: [],
 
   servoAngle: 90,
+  servoAngle2: 90,
   servoAutoSweep: true,
   ambientLight: 25,
   trafficPhase: 'green',
@@ -307,8 +313,10 @@ export const useLabStore = create<LabState>((set, get) => ({
   rgbState: { r: true, g: true, b: false },
   distanceCm: 35,
   soilMoisture: 22,
+  simLevel: 65,
+  simToggle: true,
+  simMode: 0,
 
-  // ★ モード切替でも視点を勝手に動かさない！
   setMode: (mode) => {
     const state = get();
     playLabSound('click', state.soundEnabled);
@@ -321,20 +329,11 @@ export const useLabStore = create<LabState>((set, get) => ({
         assemblyStartedAt: state.assemblyStartedAt ?? Date.now(),
       });
     } else if (mode === 'workbench') {
-      set({
-        mode,
-        pendingTerminalId: null,
-      });
+      set({ mode, pendingTerminalId: null });
     } else if (mode === 'quiz') {
-      set({
-        mode,
-        showLabels: false,
-      });
+      set({ mode, showLabels: false });
     } else {
-      set({
-        mode,
-        showLabels: true,
-      });
+      set({ mode, showLabels: true });
     }
   },
 
@@ -348,7 +347,6 @@ export const useLabStore = create<LabState>((set, get) => ({
 
   toggleSound: () => set((s) => ({ soundEnabled: !s.soundEnabled })),
 
-  // 明示的なカメラボタン操作時のみカメラ移動
   setCameraPreset: (preset) => {
     const p = CAMERA_PRESETS[preset];
     set({
@@ -363,7 +361,6 @@ export const useLabStore = create<LabState>((set, get) => ({
 
   toggleLabels: () => set((s) => ({ showLabels: !s.showLabels })),
 
-  // ★ パーツクリック／一覧選択でも視点を固定維持！
   selectPart: (partId) => {
     const state = get();
     if (!partId) {
@@ -374,10 +371,7 @@ export const useLabStore = create<LabState>((set, get) => ({
     const discovered = state.discoveredParts.includes(partId)
       ? state.discoveredParts
       : [...state.discoveredParts, partId];
-    set({
-      selectedPartId: partId,
-      discoveredParts: discovered,
-    });
+    set({ selectedPartId: partId, discoveredParts: discovered });
   },
 
   setHoveredPart: (partId) => set({ hoveredPartId: partId }),
@@ -416,7 +410,6 @@ export const useLabStore = create<LabState>((set, get) => ({
     }
   },
 
-  // ======================== QUIZ (視点固定) ========================
   answerQuizPart: (partId) => {
     const state = get();
     if (state.quizFinished || state.quizFeedback.status === 'correct') return;
@@ -538,9 +531,7 @@ export const useLabStore = create<LabState>((set, get) => ({
       const missedIds = state.quizRecords
         .filter((r) => !r.correct || r.skipped)
         .map((r) => r.questionId);
-      if (missedIds.length > 0) {
-        nextOrder = missedIds;
-      }
+      if (missedIds.length > 0) nextOrder = missedIds;
     }
     set({
       quizOrder: nextOrder,
@@ -553,7 +544,6 @@ export const useLabStore = create<LabState>((set, get) => ({
     });
   },
 
-  // ======================== ASSEMBLY (視点固定) ========================
   pickTrayPart: (partId) => {
     const state = get();
     if (!partId || state.installedParts.includes(partId) || state.flyingPart) return;
@@ -570,9 +560,7 @@ export const useLabStore = create<LabState>((set, get) => ({
       return;
     }
     playLabSound('wire', state.soundEnabled);
-    set({
-      flyingPart: { partId: targetPartId, startedAt: performance.now() },
-    });
+    set({ flyingPart: { partId: targetPartId, startedAt: performance.now() } });
   },
 
   completeFlyIn: (partId) => {
@@ -598,10 +586,7 @@ export const useLabStore = create<LabState>((set, get) => ({
       side: part.side,
       createdAt: performance.now(),
     };
-
-    if (allDone) {
-      playLabSound('correct', state.soundEnabled);
-    }
+    if (allDone) playLabSound('correct', state.soundEnabled);
 
     set({
       installedParts: nextInstalled,
@@ -616,17 +601,14 @@ export const useLabStore = create<LabState>((set, get) => ({
     const bursts = get().solderBursts;
     if (bursts.length === 0) return;
     const filtered = bursts.filter((b) => now - b.createdAt < 1400);
-    if (filtered.length !== bursts.length) {
-      set({ solderBursts: filtered });
-    }
+    if (filtered.length !== bursts.length) set({ solderBursts: filtered });
   },
 
   resetAssembly: () => {
     playLabSound('click', get().soundEnabled);
-    const first = ASSEMBLEABLE_PART_IDS[0];
     set({
       installedParts: [],
-      pickedTrayPartId: first,
+      pickedTrayPartId: ASSEMBLEABLE_PART_IDS[0],
       flyingPart: null,
       solderBursts: [],
       assemblyStartedAt: Date.now(),
@@ -648,7 +630,6 @@ export const useLabStore = create<LabState>((set, get) => ({
     }, 80);
   },
 
-  // ======================== WORKBENCH (視点固定 + 10実験) ========================
   selectMission: (missionId) => {
     playLabSound('click', get().soundEnabled);
     set({
@@ -657,6 +638,9 @@ export const useLabStore = create<LabState>((set, get) => ({
       pendingTerminalId: null,
       isRunning: false,
       extButtonPressed: false,
+      simLevel: 65,
+      simToggle: true,
+      simMode: 0,
     });
   },
 
@@ -667,12 +651,10 @@ export const useLabStore = create<LabState>((set, get) => ({
       set({ pendingTerminalId: terminalId });
       return;
     }
-
     if (state.pendingTerminalId === terminalId) {
       set({ pendingTerminalId: null });
       return;
     }
-
     const from = state.pendingTerminalId;
     const to = terminalId;
     const existing = state.wires.find(
@@ -720,15 +702,16 @@ export const useLabStore = create<LabState>((set, get) => ({
     }
 
     playLabSound('wire', state.soundEnabled);
-    const newWire: WireConnection = {
-      id: `w-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      from,
-      to,
-      color: autoColor,
-    };
-
     set({
-      wires: [...state.wires, newWire],
+      wires: [
+        ...state.wires,
+        {
+          id: `w-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          from,
+          to,
+          color: autoColor,
+        },
+      ],
       pendingTerminalId: null,
       isRunning: false,
     });
@@ -754,13 +737,16 @@ export const useLabStore = create<LabState>((set, get) => ({
     const mission = WORKBENCH_MISSIONS.find((m) => m.id === state.activeMissionId);
     if (!mission) return;
     playLabSound('wire', state.soundEnabled);
-    const wires: WireConnection[] = mission.sampleWires.map((sw, idx) => ({
-      id: `sample-${mission.id}-${idx}`,
-      from: sw.from,
-      to: sw.to,
-      color: sw.color,
-    }));
-    set({ wires, pendingTerminalId: null, isRunning: false });
+    set({
+      wires: mission.sampleWires.map((sw, idx) => ({
+        id: `sample-${mission.id}-${idx}`,
+        from: sw.from,
+        to: sw.to,
+        color: sw.color,
+      })),
+      pendingTerminalId: null,
+      isRunning: false,
+    });
   },
 
   toggleRunCircuit: () => {
@@ -776,6 +762,8 @@ export const useLabStore = create<LabState>((set, get) => ({
     if (diag.canRun) {
       if (mission.rigKind === 'buzzer') {
         playLabSound('melody', state.soundEnabled);
+      } else if (mission.rigKind === 'relay-lamp') {
+        playLabSound('relay', state.soundEnabled);
       } else {
         playLabSound('correct', state.soundEnabled);
       }
@@ -792,6 +780,9 @@ export const useLabStore = create<LabState>((set, get) => ({
   setServoAngle: (angle) =>
     set({ servoAngle: Math.max(0, Math.min(180, angle)), servoAutoSweep: false }),
 
+  setServoAngle2: (angle) =>
+    set({ servoAngle2: Math.max(0, Math.min(180, angle)), servoAutoSweep: false }),
+
   setServoAutoSweep: (on) => set({ servoAutoSweep: on }),
 
   setAmbientLight: (val) => set({ ambientLight: Math.max(0, Math.min(100, val)) }),
@@ -804,7 +795,15 @@ export const useLabStore = create<LabState>((set, get) => ({
   setTrafficAuto: (on) => set({ trafficAuto: on }),
 
   setExtButtonPressed: (pressed) => {
-    if (pressed) playLabSound('click', get().soundEnabled);
+    const state = get();
+    if (pressed) {
+      const m = WORKBENCH_MISSIONS.find((x) => x.id === state.activeMissionId);
+      if (m?.rigKind === 'doorbell-buzzer' && state.isRunning) {
+        playLabSound('chime', state.soundEnabled);
+      } else {
+        playLabSound('click', state.soundEnabled);
+      }
+    }
     set({ extButtonPressed: pressed });
   },
 
@@ -830,6 +829,24 @@ export const useLabStore = create<LabState>((set, get) => ({
   },
 
   setSoilMoisture: (val) => set({ soilMoisture: Math.max(0, Math.min(100, val)) }),
+
+  setSimLevel: (val) => set({ simLevel: Math.max(0, Math.min(100, val)) }),
+
+  setSimToggle: (on) => {
+    const state = get();
+    const m = WORKBENCH_MISSIONS.find((x) => x.id === state.activeMissionId);
+    if (m?.rigKind === 'relay-lamp' && state.isRunning) {
+      playLabSound('relay', state.soundEnabled);
+    } else {
+      playLabSound('click', state.soundEnabled);
+    }
+    set({ simToggle: on });
+  },
+
+  setSimMode: (mode) => {
+    playLabSound('click', get().soundEnabled);
+    set({ simMode: mode });
+  },
 
   setSelectedWireColor: (color) => set({ selectedWireColor: color }),
 }));

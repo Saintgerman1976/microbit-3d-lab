@@ -136,6 +136,8 @@ export const MicrobitBoard: React.FC = () => {
   const potValue = useLabStore((s) => s.potValue);
   const distanceCm = useLabStore((s) => s.distanceCm);
   const soilMoisture = useLabStore((s) => s.soilMoisture);
+  const simLevel = useLabStore((s) => s.simLevel);
+  const simToggle = useLabStore((s) => s.simToggle);
 
   const [cameraOnFront, setCameraOnFront] = useState(true);
   const lastFrontRef = useRef(true);
@@ -150,7 +152,7 @@ export const MicrobitBoard: React.FC = () => {
   const { extrudeGeo, faceGeo } = useMemo(() => {
     const shape = createMicrobitBoardShape();
     const bevel = 0.012;
-    const innerDepth = BOARD_THICKNESS - bevel * 2; // 0.136 -> ベベル込みでちょうど 0.160 (±0.080)
+    const innerDepth = BOARD_THICKNESS - bevel * 2;
     const extrude = new THREE.ExtrudeGeometry(shape, {
       depth: innerDepth,
       bevelEnabled: true,
@@ -159,7 +161,6 @@ export const MicrobitBoard: React.FC = () => {
       bevelSegments: 2,
       curveSegments: 28,
     });
-    // Z中心を 0 に揃える（-0.080 ～ +0.080）
     extrude.translate(0, 0, -innerDepth / 2);
 
     const face = createNormalizedFaceGeometry(shape);
@@ -173,7 +174,6 @@ export const MicrobitBoard: React.FC = () => {
     };
   }, [extrudeGeo, faceGeo]);
 
-  // カメラが表側(+Z)か裏側(-Z)かを判定し、ラベルが裏透けしないように制御
   useFrame(({ camera }) => {
     const isFront = camera.position.z >= 0;
     if (isFront !== lastFrontRef.current) {
@@ -182,7 +182,7 @@ export const MicrobitBoard: React.FC = () => {
     }
   });
 
-  // ワークベンチ実行中は全10ミッションに応じたLEDパターンを自動表示
+  // ワークベンチ実行中は全30ミッションに応じたLEDパターンを自動表示
   const effectiveLedPattern = useMemo<LedPatternId>(() => {
     if (mode === 'assembly') {
       return installedParts.includes('led-matrix') ? 'heart' : 'off';
@@ -193,17 +193,58 @@ export const MicrobitBoard: React.FC = () => {
     const diag = mission.validate(wires);
     if (diag.shortCircuit || diag.overcurrent) return 'alert';
     if (!isRunning || !diag.canRun) return 'off';
-    if (mission.rigKind === 'led-resistor') return 'smile';
-    if (mission.rigKind === 'traffic-light') return 'arrow';
-    if (mission.rigKind === 'ext-button-led') return extButtonPressed ? 'heart' : 'off';
-    if (mission.rigKind === 'buzzer') return 'music';
-    if (mission.rigKind === 'servo') return 'arrow';
-    if (mission.rigKind === 'light-auto-led') return ambientLight < 50 ? 'moon' : 'sun';
-    if (mission.rigKind === 'pot-dimmer') return potValue > 10 ? 'sun' : 'off';
-    if (mission.rigKind === 'rgb-led') return 'heart';
-    if (mission.rigKind === 'ultrasonic') return distanceCm < 20 ? 'alert' : 'smile';
-    if (mission.rigKind === 'soil-pump') return soilMoisture < 35 ? 'alert' : 'smile';
-    return 'heart';
+    switch (mission.rigKind) {
+      case 'led-resistor':
+      case 'parallel-leds':
+        return 'smile';
+      case 'traffic-light':
+      case 'servo':
+      case 'dual-servo':
+      case 'pot-servo':
+      case 'dc-fan':
+      case 'led-bar-meter':
+        return 'arrow';
+      case 'ext-button-led':
+        return extButtonPressed ? 'heart' : 'off';
+      case 'doorbell-buzzer':
+        return extButtonPressed ? 'music' : 'off';
+      case 'buzzer':
+        return 'music';
+      case 'police-leds':
+        return 'alert';
+      case 'rgb-led':
+      case 'neopixel-strip':
+        return 'heart';
+      case 'servo-gate':
+      case 'vibration-motor':
+      case 'pir-light':
+      case 'touch-lamp':
+      case 'relay-lamp':
+        return simToggle ? 'sun' : 'off';
+      case 'light-auto-led':
+        return ambientLight < 50 ? 'moon' : 'sun';
+      case 'pot-dimmer':
+        return potValue > 10 ? 'sun' : 'off';
+      case 'temp-alarm':
+        return Math.round((simLevel / 100) * 45) >= 30 ? 'alert' : 'smile';
+      case 'sound-sensor-led':
+        return simLevel >= 60 ? 'music' : 'off';
+      case 'ultrasonic':
+        return distanceCm < 20 ? 'alert' : 'smile';
+      case 'reed-door':
+        return simLevel >= 40 ? 'alert' : 'smile';
+      case 'ir-line':
+        return simLevel >= 35 && simLevel <= 65 ? 'arrow' : 'off';
+      case 'soil-pump':
+        return soilMoisture < 35 ? 'alert' : 'smile';
+      case 'rain-servo':
+        return simLevel >= 50 ? 'moon' : 'sun';
+      case 'tilt-alarm':
+      case 'fire-fan':
+        return simLevel >= 50 ? 'alert' : 'smile';
+      default:
+        return 'heart';
+    }
   }, [
     mode,
     installedParts,
@@ -216,6 +257,8 @@ export const MicrobitBoard: React.FC = () => {
     potValue,
     distanceCm,
     soilMoisture,
+    simLevel,
+    simToggle,
   ]);
 
   const ringXs = [

@@ -90,7 +90,7 @@ export interface SolderBurst {
   createdAt: number;
 }
 
-/** ワークベンチ（配線シミュレーション）関連型 */
+/** ワークベンチ（全30配線ミッション）関連型 */
 export type MicrobitPinId = 'mb-p0' | 'mb-p1' | 'mb-p2' | 'mb-3v' | 'mb-gnd';
 
 export type TerminalOwner =
@@ -106,7 +106,20 @@ export type TerminalOwner =
   | 'rgb'
   | 'ultrasonic'
   | 'soil'
-  | 'pump';
+  | 'pump'
+  | 'neopixel'
+  | 'fan'
+  | 'vib'
+  | 'temp'
+  | 'sound'
+  | 'pir'
+  | 'reed'
+  | 'touch'
+  | 'ir'
+  | 'rain'
+  | 'tilt'
+  | 'fire'
+  | 'relay';
 
 export interface TerminalNode {
   id: string;
@@ -138,17 +151,45 @@ export interface CircuitDiagnostic {
   reversePolarity?: boolean;
 }
 
+export type MissionTheme =
+  | 'led'
+  | 'sound-display'
+  | 'motor'
+  | 'analog'
+  | 'detect'
+  | 'iot';
+
 export type ExternalRigKind =
   | 'led-resistor'
   | 'traffic-light'
   | 'ext-button-led'
+  | 'parallel-leds'
+  | 'police-leds'
   | 'buzzer'
+  | 'doorbell-buzzer'
+  | 'rgb-led'
+  | 'neopixel-strip'
+  | 'led-bar-meter'
   | 'servo'
+  | 'servo-gate'
+  | 'dc-fan'
+  | 'vibration-motor'
+  | 'dual-servo'
   | 'light-auto-led'
   | 'pot-dimmer'
-  | 'rgb-led'
+  | 'pot-servo'
+  | 'temp-alarm'
+  | 'sound-sensor-led'
   | 'ultrasonic'
-  | 'soil-pump';
+  | 'pir-light'
+  | 'reed-door'
+  | 'touch-lamp'
+  | 'ir-line'
+  | 'soil-pump'
+  | 'rain-servo'
+  | 'tilt-alarm'
+  | 'fire-fan'
+  | 'relay-lamp';
 
 export interface RealPartItem {
   name: string;
@@ -159,6 +200,7 @@ export interface RealPartItem {
 export interface WorkbenchMission {
   id: string;
   number: number;
+  theme: MissionTheme;
   title: string;
   shortTitle: string;
   goal: string;
@@ -167,11 +209,8 @@ export interface WorkbenchMission {
   description: string;
   steps: string[];
   caution: string;
-  /** 実物で作るための準備パーツ一覧 */
   realParts: RealPartItem[];
-  /** 実物工作の安全・組み立て手順 */
   realSteps: string[];
-  /** MakeCode ブロック例（そのまま組める日本語表記） */
   makecodeBlocks: string[];
   externalTerminals: TerminalNode[];
   sampleWires: Array<{ from: string; to: string; color: string }>;
