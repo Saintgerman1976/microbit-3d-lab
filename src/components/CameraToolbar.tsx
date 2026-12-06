@@ -1,5 +1,13 @@
 import React from 'react';
-import { Compass, FlipHorizontal2, RotateCcw, RotateCw, Square, Tag } from 'lucide-react';
+import {
+  Compass,
+  FlipHorizontal2,
+  Maximize2,
+  RotateCcw,
+  RotateCw,
+  Square,
+  Tag,
+} from 'lucide-react';
 import { useLabStore } from '../store/useLabStore';
 import type { CameraPreset } from '../types/microbit';
 
@@ -11,21 +19,26 @@ export const CameraToolbar: React.FC = () => {
   const toggleAutoRotate = useLabStore((s) => s.toggleAutoRotate);
   const toggleLabels = useLabStore((s) => s.toggleLabels);
 
-  const presets: Array<{ id: CameraPreset; label: string; icon: React.FC<{ className?: string }> }> = [
+  const presets: Array<{
+    id: CameraPreset;
+    label: string;
+    icon: React.FC<{ className?: string }>;
+  }> = [
     { id: 'iso', label: '斜め', icon: Compass },
     { id: 'front', label: '表', icon: Square },
     { id: 'back', label: '裏', icon: FlipHorizontal2 },
+    { id: 'wide', label: '全体', icon: Maximize2 },
     { id: 'reset', label: 'リセット', icon: RotateCcw },
   ];
 
   return (
     <div className="pointer-events-none absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 flex-col items-center gap-1.5">
-      <div className="hidden sm:block rounded-full bg-slate-950/65 px-3 py-0.5 text-[11px] text-slate-400 backdrop-blur-sm border border-slate-800/70">
+      <div className="hidden sm:block rounded-full bg-slate-950/65 px-3 py-0.5 text-[11px] text-slate-400 backdrop-blur-sm border border-slate-800/70 whitespace-nowrap">
         {mode === 'workbench'
-          ? '端子の丸をクリックして配線 ／ ケーブルをクリックで取り外し'
+          ? '視点固定中：端子をクリックして配線 ／ ケーブルクリックで取り外し'
           : mode === 'assembly'
-            ? 'ドラッグで裏返し ／ トレイの部品を選んで光る枠をクリック'
-            : 'ドラッグで360°回転 ／ スクロールで拡大縮小 ／ 部品クリックで解説'}
+            ? '視点固定中：ドラッグで回転 ／ トレイの部品を選んで光る枠をクリック'
+            : '視点固定中：ドラッグで360°回転 ／ スクロールで拡大縮小'}
       </div>
 
       <div className="pointer-events-auto flex items-center gap-1 rounded-2xl border border-slate-700/80 bg-[#0F1722]/90 p-1.5 shadow-2xl backdrop-blur-md">

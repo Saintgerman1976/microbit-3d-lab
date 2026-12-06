@@ -10,7 +10,7 @@ export type PartCategory =
   | 'power'
   | 'connectivity';
 
-export type CameraPreset = 'iso' | 'front' | 'back' | 'reset' | 'workbench' | 'assembly';
+export type CameraPreset = 'iso' | 'front' | 'back' | 'wide' | 'reset';
 
 export type LedPatternId = 'heart' | 'smile' | 'arrow' | 'music' | 'sun' | 'moon' | 'alert' | 'off';
 
@@ -45,29 +45,17 @@ export interface MicrobitPart {
   side: BoardSide;
   category: PartCategory;
   isV2New: boolean;
-  /** 1行の結論（最重要） */
   summary: string;
-  /** 役割のくわしい説明（短く2〜3行） */
   description: string;
-  /** 身近な使いみち（2〜3個） */
   examples: string[];
-  /** 豆知識・V2ポイント */
   trivia: string;
-  /** 専門用語のかんたん補足 */
   glossary: GlossaryTerm[];
-  /** 基板上の中心座標 [x, y, z] (ボード中心=0, W=5.2, H=4.2, T=0.16) */
   position: [number, number, number];
-  /** パーツの当たり判定・フットプリントサイズ [w, h, d] */
   footprintSize: [number, number, number];
-  /** パーツ固有のZ軸回転 (rad) */
   rotationZ?: number;
-  /** フォーカス時のカメラ位置 [x, y, z] */
   focusCamera: [number, number, number];
-  /** 分解・組み立て対象かどうか */
   assembleable: boolean;
-  /** 組み立てトレイ上の座標 [x, y, z] */
   trayPosition?: [number, number, number];
-  /** 組み立てガイドのひとこと */
   assemblyTip?: string;
 }
 
@@ -80,9 +68,7 @@ export interface QuizQuestion {
   targetPartId: PartId;
   difficulty: QuizDifficulty;
   prompt: string;
-  /** 3段階ヒント */
   hints: [string, string, string];
-  /** 正解時の解説 */
   explanation: string;
 }
 
@@ -113,14 +99,20 @@ export type TerminalOwner =
   | 'resistor'
   | 'servo'
   | 'light-sensor'
-  | 'buzzer';
+  | 'buzzer'
+  | 'traffic'
+  | 'ext-button'
+  | 'pot'
+  | 'rgb'
+  | 'ultrasonic'
+  | 'soil'
+  | 'pump';
 
 export interface TerminalNode {
   id: string;
   label: string;
   shortLabel: string;
   owner: TerminalOwner;
-  /** ワールド3D座標 [x, y, z] */
   position: [number, number, number];
   color: string;
   polarity?: 'positive' | 'negative' | 'signal' | 'neutral';
@@ -140,33 +132,49 @@ export interface CircuitDiagnostic {
   title: string;
   message: string;
   tip?: string;
-  /** 通電成功して動作可能か */
   canRun: boolean;
-  /** 過電流（LED焼き切れ警告） */
   overcurrent?: boolean;
-  /** 短絡（ショート） */
   shortCircuit?: boolean;
-  /** 逆接続 */
   reversePolarity?: boolean;
 }
 
-export type ExternalRigKind = 'led-resistor' | 'servo' | 'light-auto-led' | 'buzzer';
+export type ExternalRigKind =
+  | 'led-resistor'
+  | 'traffic-light'
+  | 'ext-button-led'
+  | 'buzzer'
+  | 'servo'
+  | 'light-auto-led'
+  | 'pot-dimmer'
+  | 'rgb-led'
+  | 'ultrasonic'
+  | 'soil-pump';
+
+export interface RealPartItem {
+  name: string;
+  qty: string;
+  note?: string;
+}
 
 export interface WorkbenchMission {
   id: string;
   number: number;
   title: string;
+  shortTitle: string;
   goal: string;
   difficulty: '初級' | '中級' | 'チャレンジ';
   rigKind: ExternalRigKind;
   description: string;
   steps: string[];
   caution: string;
-  /** ミッションで使用する外部パーツの端子一覧 */
+  /** 実物で作るための準備パーツ一覧 */
+  realParts: RealPartItem[];
+  /** 実物工作の安全・組み立て手順 */
+  realSteps: string[];
+  /** MakeCode ブロック例（そのまま組める日本語表記） */
+  makecodeBlocks: string[];
   externalTerminals: TerminalNode[];
-  /** お手本配線（ペアと推奨ケーブル色） */
   sampleWires: Array<{ from: string; to: string; color: string }>;
-  /** 配線チェックロジック */
   validate: (wires: WireConnection[]) => CircuitDiagnostic;
 }
 
@@ -182,7 +190,7 @@ export interface CompareItem {
 export type PinCategory = 'ring-gpio' | 'power' | 'analog' | 'led-shared' | 'button' | 'bus' | 'gpio';
 
 export interface EdgePinSpec {
-  slot: number; // 1..25 (left to right on front)
+  slot: number;
   name: string;
   isLargeRing: boolean;
   category: PinCategory;

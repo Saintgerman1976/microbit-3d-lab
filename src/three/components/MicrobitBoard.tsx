@@ -132,6 +132,10 @@ export const MicrobitBoard: React.FC = () => {
   const wires = useLabStore((s) => s.wires);
   const isRunning = useLabStore((s) => s.isRunning);
   const ambientLight = useLabStore((s) => s.ambientLight);
+  const extButtonPressed = useLabStore((s) => s.extButtonPressed);
+  const potValue = useLabStore((s) => s.potValue);
+  const distanceCm = useLabStore((s) => s.distanceCm);
+  const soilMoisture = useLabStore((s) => s.soilMoisture);
 
   const [cameraOnFront, setCameraOnFront] = useState(true);
   const lastFrontRef = useRef(true);
@@ -178,7 +182,7 @@ export const MicrobitBoard: React.FC = () => {
     }
   });
 
-  // ワークベンチ実行中はミッションに応じたLEDパターンを自動表示
+  // ワークベンチ実行中は全10ミッションに応じたLEDパターンを自動表示
   const effectiveLedPattern = useMemo<LedPatternId>(() => {
     if (mode === 'assembly') {
       return installedParts.includes('led-matrix') ? 'heart' : 'off';
@@ -190,11 +194,29 @@ export const MicrobitBoard: React.FC = () => {
     if (diag.shortCircuit || diag.overcurrent) return 'alert';
     if (!isRunning || !diag.canRun) return 'off';
     if (mission.rigKind === 'led-resistor') return 'smile';
-    if (mission.rigKind === 'servo') return 'arrow';
+    if (mission.rigKind === 'traffic-light') return 'arrow';
+    if (mission.rigKind === 'ext-button-led') return extButtonPressed ? 'heart' : 'off';
     if (mission.rigKind === 'buzzer') return 'music';
+    if (mission.rigKind === 'servo') return 'arrow';
     if (mission.rigKind === 'light-auto-led') return ambientLight < 50 ? 'moon' : 'sun';
+    if (mission.rigKind === 'pot-dimmer') return potValue > 10 ? 'sun' : 'off';
+    if (mission.rigKind === 'rgb-led') return 'heart';
+    if (mission.rigKind === 'ultrasonic') return distanceCm < 20 ? 'alert' : 'smile';
+    if (mission.rigKind === 'soil-pump') return soilMoisture < 35 ? 'alert' : 'smile';
     return 'heart';
-  }, [mode, installedParts, ledPattern, activeMissionId, wires, isRunning, ambientLight]);
+  }, [
+    mode,
+    installedParts,
+    ledPattern,
+    activeMissionId,
+    wires,
+    isRunning,
+    ambientLight,
+    extButtonPressed,
+    potValue,
+    distanceCm,
+    soilMoisture,
+  ]);
 
   const ringXs = [
     RING_PIN_X.p0,

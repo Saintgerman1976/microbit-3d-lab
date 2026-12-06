@@ -49,10 +49,11 @@ const CameraController: React.FC = () => {
     <OrbitControls
       ref={controlsRef}
       makeDefault
+      target={[0, -0.7, 0]}
       enableDamping
       dampingFactor={0.07}
       minDistance={2.8}
-      maxDistance={15}
+      maxDistance={16}
       autoRotate={autoRotate}
       autoRotateSpeed={1.6}
       onStart={() => {
@@ -73,7 +74,7 @@ export const MicrobitScene: React.FC = () => {
       <Canvas
         shadows
         dpr={[1, 1.5]}
-        camera={{ position: [3.4, 2.3, 6.2], fov: 40, near: 0.1, far: 100 }}
+        camera={{ position: [2.2, 1.35, 8.2], fov: 42, near: 0.1, far: 100 }}
         gl={{
           antialias: true,
           powerPreference: 'high-performance',

@@ -18,7 +18,9 @@ let sharedAudioCtx: AudioContext | null = null;
 
 function getAudioCtx(): AudioContext | null {
   if (typeof window === 'undefined') return null;
-  const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+  const Ctx =
+    window.AudioContext ||
+    (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
   if (!Ctx) return null;
   if (!sharedAudioCtx) {
     sharedAudioCtx = new Ctx();
@@ -27,6 +29,24 @@ function getAudioCtx(): AudioContext | null {
     sharedAudioCtx.resume().catch(() => {});
   }
   return sharedAudioCtx;
+}
+
+export function playToneNote(freq: number, enabled: boolean, duration = 0.22) {
+  if (!enabled) return;
+  const ctx = getAudioCtx();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = 'square';
+  osc.frequency.setValueAtTime(freq, now);
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.exponentialRampToValueAtTime(0.05, now + 0.015);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + duration + 0.02);
 }
 
 export function playLabSound(
@@ -89,16 +109,20 @@ export interface CameraGoal {
   key: number;
 }
 
-const CAMERA_PRESETS: Record<CameraPreset, { position: [number, number, number]; target: [number, number, number] }> = {
-  iso: { position: [3.4, 2.3, 6.2], target: [0, 0, 0] },
-  front: { position: [0, 0.05, 6.8], target: [0, 0, 0] },
-  back: { position: [0, 0.05, -6.8], target: [0, 0, 0] },
-  reset: { position: [3.2, 2.1, 6.4], target: [0, 0, 0] },
-  assembly: { position: [0.6, 1.3, 8.1], target: [0, -1.05, 0] },
-  workbench: { position: [0.3, 0.65, 8.7], target: [0, -1.15, 0.25] },
+const CAMERA_PRESETS: Record<
+  CameraPreset,
+  { position: [number, number, number]; target: [number, number, number] }
+> = {
+  iso: { position: [2.8, 1.8, 7.2], target: [0, -0.45, 0] },
+  front: { position: [0, -0.35, 7.6], target: [0, -0.35, 0] },
+  back: { position: [0, 0.05, -7.2], target: [0, 0, 0] },
+  wide: { position: [0.3, 0.65, 9.2], target: [0, -1.15, 0.25] },
+  reset: { position: [2.2, 1.35, 8.2], target: [0, -0.7, 0] },
 };
 
 const WIRE_PALETTE = ['#F59E0B', '#EF4444', '#38BDF8', '#10B981', '#FACC15', '#475569'];
+
+export type TrafficPhase = 'green' | 'yellow' | 'red';
 
 interface LabState {
   // Navigation & Global UI
@@ -107,7 +131,7 @@ interface LabState {
   compareTab: 'compare' | 'pinout';
   soundEnabled: boolean;
 
-  // Camera & Scene
+  // Camera & Scene (視点はユーザー明示操作時のみ変更！)
   cameraGoal: CameraGoal | null;
   autoRotate: boolean;
   showLabels: boolean;
@@ -144,16 +168,25 @@ interface LabState {
   assemblyStartedAt: number | null;
   assemblyCompletedSeconds: number | null;
 
-  // Workbench
+  // Workbench (10実験対応)
   activeMissionId: string;
   wires: WireConnection[];
   pendingTerminalId: string | null;
   selectedWireColor: string;
   isRunning: boolean;
+  completedMissions: string[];
+
+  // Workbench 各実験用インタラクティブ制御パラメータ
   servoAngle: number;
   servoAutoSweep: boolean;
   ambientLight: number;
-  completedMissions: string[];
+  trafficPhase: TrafficPhase;
+  trafficAuto: boolean;
+  extButtonPressed: boolean;
+  potValue: number;
+  rgbState: { r: boolean; g: boolean; b: boolean };
+  distanceCm: number;
+  soilMoisture: number;
 
   // Actions
   setMode: (mode: LabMode) => void;
@@ -162,7 +195,6 @@ interface LabState {
   toggleSound: () => void;
 
   setCameraPreset: (preset: CameraPreset) => void;
-  focusOnPart: (partId: PartId) => void;
   clearCameraGoal: () => void;
   toggleAutoRotate: () => void;
   toggleLabels: () => void;
@@ -170,7 +202,9 @@ interface LabState {
   selectPart: (partId: PartId | null) => void;
   setHoveredPart: (partId: PartId | null) => void;
   setLedPattern: (pattern: LedPatternId) => void;
-  triggerHardwareAction: (action: 'button-a' | 'button-b' | 'touch-logo' | 'reset' | 'speaker' | 'mic') => void;
+  triggerHardwareAction: (
+    action: 'button-a' | 'button-b' | 'touch-logo' | 'reset' | 'speaker' | 'mic'
+  ) => void;
 
   // Quiz actions
   answerQuizPart: (partId: PartId) => void;
@@ -199,11 +233,22 @@ interface LabState {
   setServoAngle: (angle: number) => void;
   setServoAutoSweep: (on: boolean) => void;
   setAmbientLight: (val: number) => void;
+  setTrafficPhase: (phase: TrafficPhase) => void;
+  setTrafficAuto: (on: boolean) => void;
+  setExtButtonPressed: (pressed: boolean) => void;
+  setPotValue: (val: number) => void;
+  toggleRgbChannel: (ch: 'r' | 'g' | 'b') => void;
+  setRgbPreset: (r: boolean, g: boolean, b: boolean) => void;
+  setDistanceCm: (cm: number) => void;
+  setSoilMoisture: (val: number) => void;
   setSelectedWireColor: (color: string) => void;
 }
 
 let cameraKeyCounter = 1;
-const makeCameraGoal = (position: [number, number, number], target: [number, number, number]): CameraGoal => ({
+const makeCameraGoal = (
+  position: [number, number, number],
+  target: [number, number, number]
+): CameraGoal => ({
   position,
   target,
   key: ++cameraKeyCounter,
@@ -215,7 +260,8 @@ export const useLabStore = create<LabState>((set, get) => ({
   compareTab: 'compare',
   soundEnabled: true,
 
-  cameraGoal: makeCameraGoal(CAMERA_PRESETS.iso.position, CAMERA_PRESETS.iso.target),
+  // 初期状態は null（Canvas初期カメラをそのまま維持し、勝手な視点移動をしない）
+  cameraGoal: null,
   autoRotate: false,
   showLabels: true,
 
@@ -249,50 +295,45 @@ export const useLabStore = create<LabState>((set, get) => ({
   pendingTerminalId: null,
   selectedWireColor: '#F59E0B',
   isRunning: false,
+  completedMissions: [],
+
   servoAngle: 90,
   servoAutoSweep: true,
   ambientLight: 25,
-  completedMissions: [],
+  trafficPhase: 'green',
+  trafficAuto: true,
+  extButtonPressed: false,
+  potValue: 70,
+  rgbState: { r: true, g: true, b: false },
+  distanceCm: 35,
+  soilMoisture: 22,
 
+  // ★ モード切替でも視点を勝手に動かさない！
   setMode: (mode) => {
     const state = get();
     playLabSound('click', state.soundEnabled);
     if (mode === 'assembly') {
       const firstRemaining =
         ASSEMBLEABLE_PART_IDS.find((id) => !state.installedParts.includes(id)) ?? null;
-      const side = firstRemaining ? PARTS_BY_ID[firstRemaining].side : 'front';
       set({
         mode,
-        autoRotate: false,
         pickedTrayPartId: firstRemaining,
         assemblyStartedAt: state.assemblyStartedAt ?? Date.now(),
-        cameraGoal: makeCameraGoal(
-          side === 'back' ? [0.6, 1.3, -8.1] : CAMERA_PRESETS.assembly.position,
-          CAMERA_PRESETS.assembly.target
-        ),
       });
     } else if (mode === 'workbench') {
       set({
         mode,
-        autoRotate: false,
         pendingTerminalId: null,
-        cameraGoal: makeCameraGoal(
-          CAMERA_PRESETS.workbench.position,
-          CAMERA_PRESETS.workbench.target
-        ),
       });
     } else if (mode === 'quiz') {
       set({
         mode,
-        autoRotate: false,
-        showLabels: false, // クイズ中はラベルでネタバレしないよう自動でOFF（トグルは可能）
-        cameraGoal: makeCameraGoal(CAMERA_PRESETS.iso.position, CAMERA_PRESETS.iso.target),
+        showLabels: false,
       });
     } else {
       set({
         mode,
         showLabels: true,
-        cameraGoal: makeCameraGoal(CAMERA_PRESETS.iso.position, CAMERA_PRESETS.iso.target),
       });
     }
   },
@@ -307,20 +348,12 @@ export const useLabStore = create<LabState>((set, get) => ({
 
   toggleSound: () => set((s) => ({ soundEnabled: !s.soundEnabled })),
 
+  // 明示的なカメラボタン操作時のみカメラ移動
   setCameraPreset: (preset) => {
     const p = CAMERA_PRESETS[preset];
     set({
       cameraGoal: makeCameraGoal(p.position, p.target),
       autoRotate: preset === 'reset' ? false : get().autoRotate,
-    });
-  },
-
-  focusOnPart: (partId) => {
-    const part = PARTS_BY_ID[partId];
-    if (!part) return;
-    set({
-      autoRotate: false,
-      cameraGoal: makeCameraGoal(part.focusCamera, [part.position[0] * 0.45, part.position[1] * 0.45, 0]),
     });
   },
 
@@ -330,6 +363,7 @@ export const useLabStore = create<LabState>((set, get) => ({
 
   toggleLabels: () => set((s) => ({ showLabels: !s.showLabels })),
 
+  // ★ パーツクリック／一覧選択でも視点を固定維持！
   selectPart: (partId) => {
     const state = get();
     if (!partId) {
@@ -340,12 +374,9 @@ export const useLabStore = create<LabState>((set, get) => ({
     const discovered = state.discoveredParts.includes(partId)
       ? state.discoveredParts
       : [...state.discoveredParts, partId];
-    const part = PARTS_BY_ID[partId];
     set({
       selectedPartId: partId,
       discoveredParts: discovered,
-      autoRotate: false,
-      cameraGoal: makeCameraGoal(part.focusCamera, [part.position[0] * 0.45, part.position[1] * 0.45, 0]),
     });
   },
 
@@ -385,7 +416,7 @@ export const useLabStore = create<LabState>((set, get) => ({
     }
   },
 
-  // ======================== QUIZ ========================
+  // ======================== QUIZ (視点固定) ========================
   answerQuizPart: (partId) => {
     const state = get();
     if (state.quizFinished || state.quizFeedback.status === 'correct') return;
@@ -417,11 +448,6 @@ export const useLabStore = create<LabState>((set, get) => ({
           message: `大正解！「${targetPart.name}」を見つけたよ！`,
         },
         quizRecords: updatedRecords,
-        cameraGoal: makeCameraGoal(targetPart.focusCamera, [
-          targetPart.position[0] * 0.45,
-          targetPart.position[1] * 0.45,
-          0,
-        ]),
       });
     } else {
       playLabSound('wrong', state.soundEnabled);
@@ -454,19 +480,7 @@ export const useLabStore = create<LabState>((set, get) => ({
     const state = get();
     const nextHint = Math.min(3, state.quizHintLevel + 1);
     playLabSound('click', state.soundEnabled);
-    const currentId = state.quizOrder[state.quizIndex];
-    const question = QUIZ_QUESTIONS.find((q) => q.id === currentId);
-
-    // ヒント3のときはカメラを対象パーツの面に向けてあげる
-    let nextGoal = state.cameraGoal;
-    if (nextHint === 3 && question) {
-      const part = PARTS_BY_ID[question.targetPartId];
-      nextGoal = makeCameraGoal(
-        part.side === 'front' ? CAMERA_PRESETS.front.position : CAMERA_PRESETS.back.position,
-        [0, 0, 0]
-      );
-    }
-    set({ quizHintLevel: nextHint, cameraGoal: nextGoal });
+    set({ quizHintLevel: nextHint });
   },
 
   setQuizConfidence: (level) => set({ quizConfidence: level }),
@@ -536,24 +550,15 @@ export const useLabStore = create<LabState>((set, get) => ({
       quizFeedback: { status: 'idle' },
       quizRecords: [],
       quizFinished: false,
-      cameraGoal: makeCameraGoal(CAMERA_PRESETS.iso.position, CAMERA_PRESETS.iso.target),
     });
   },
 
-  // ======================== ASSEMBLY ========================
+  // ======================== ASSEMBLY (視点固定) ========================
   pickTrayPart: (partId) => {
     const state = get();
     if (!partId || state.installedParts.includes(partId) || state.flyingPart) return;
     playLabSound('click', state.soundEnabled);
-    const part = PARTS_BY_ID[partId];
-    // 選んだ部品が取り付く面（表/裏）へカメラをやさしく向ける
-    const targetCam: [number, number, number] =
-      part.side === 'front' ? [0.6, 1.25, 8.0] : [-0.6, 1.25, -8.0];
-    set({
-      pickedTrayPartId: partId,
-      autoRotate: false,
-      cameraGoal: makeCameraGoal(targetCam, [0, -0.9, 0]),
-    });
+    set({ pickedTrayPartId: partId });
   },
 
   placePartOnBoard: (targetPartId) => {
@@ -561,7 +566,6 @@ export const useLabStore = create<LabState>((set, get) => ({
     if (state.flyingPart) return;
     if (state.installedParts.includes(targetPartId)) return;
     if (state.pickedTrayPartId !== targetPartId) {
-      // 違う場所をクリックしたときは軽く注意音
       playLabSound('wrong', state.soundEnabled);
       return;
     }
@@ -595,26 +599,16 @@ export const useLabStore = create<LabState>((set, get) => ({
       createdAt: performance.now(),
     };
 
-    const nextPick = remaining[0] ?? null;
-    let nextCam = state.cameraGoal;
     if (allDone) {
       playLabSound('correct', state.soundEnabled);
-      nextCam = makeCameraGoal(CAMERA_PRESETS.iso.position, [0, 0, 0]);
-    } else if (nextPick && PARTS_BY_ID[nextPick].side !== part.side) {
-      const nextSide = PARTS_BY_ID[nextPick].side;
-      nextCam = makeCameraGoal(
-        nextSide === 'front' ? [0.6, 1.25, 8.0] : [-0.6, 1.25, -8.0],
-        [0, -0.9, 0]
-      );
     }
 
     set({
       installedParts: nextInstalled,
       flyingPart: null,
-      pickedTrayPartId: nextPick,
+      pickedTrayPartId: remaining[0] ?? null,
       solderBursts: [...state.solderBursts, burst],
       assemblyCompletedSeconds: elapsed,
-      cameraGoal: nextCam,
     });
   },
 
@@ -637,7 +631,6 @@ export const useLabStore = create<LabState>((set, get) => ({
       solderBursts: [],
       assemblyStartedAt: Date.now(),
       assemblyCompletedSeconds: null,
-      cameraGoal: makeCameraGoal(CAMERA_PRESETS.assembly.position, CAMERA_PRESETS.assembly.target),
     });
   },
 
@@ -649,20 +642,13 @@ export const useLabStore = create<LabState>((set, get) => ({
         ? state.pickedTrayPartId
         : ASSEMBLEABLE_PART_IDS.find((id) => !state.installedParts.includes(id)) ?? null;
     if (!nextId) return;
-    const part = PARTS_BY_ID[nextId];
-    set({
-      pickedTrayPartId: nextId,
-      cameraGoal: makeCameraGoal(
-        part.side === 'front' ? [0.6, 1.25, 8.0] : [-0.6, 1.25, -8.0],
-        [0, -0.9, 0]
-      ),
-    });
+    set({ pickedTrayPartId: nextId });
     window.setTimeout(() => {
       get().placePartOnBoard(nextId);
-    }, 180);
+    }, 80);
   },
 
-  // ======================== WORKBENCH ========================
+  // ======================== WORKBENCH (視点固定 + 10実験) ========================
   selectMission: (missionId) => {
     playLabSound('click', get().soundEnabled);
     set({
@@ -670,10 +656,7 @@ export const useLabStore = create<LabState>((set, get) => ({
       wires: [],
       pendingTerminalId: null,
       isRunning: false,
-      cameraGoal: makeCameraGoal(
-        CAMERA_PRESETS.workbench.position,
-        CAMERA_PRESETS.workbench.target
-      ),
+      extButtonPressed: false,
     });
   },
 
@@ -692,7 +675,6 @@ export const useLabStore = create<LabState>((set, get) => ({
 
     const from = state.pendingTerminalId;
     const to = terminalId;
-    // すでに同じ2端子間に配線があれば重複追加せず解除
     const existing = state.wires.find(
       (w) => (w.from === from && w.to === to) || (w.from === to && w.to === from)
     );
@@ -706,12 +688,31 @@ export const useLabStore = create<LabState>((set, get) => ({
       return;
     }
 
-    // 端子名に応じた自然なケーブル色を選ぶ（ユーザーが手動変更していなければ）
     let autoColor = state.selectedWireColor;
-    if (from === 'mb-gnd' || to === 'mb-gnd' || from.includes('gnd') || to.includes('gnd') || from.includes('neg') || to.includes('neg')) {
+    if (
+      from === 'mb-gnd' ||
+      to === 'mb-gnd' ||
+      from.includes('gnd') ||
+      to.includes('gnd') ||
+      from.includes('neg') ||
+      to.includes('neg')
+    ) {
       autoColor = '#475569';
-    } else if (from === 'mb-3v' || to === 'mb-3v' || from.includes('vcc') || to.includes('vcc')) {
+    } else if (
+      from === 'mb-3v' ||
+      to === 'mb-3v' ||
+      from.includes('vcc') ||
+      to.includes('vcc')
+    ) {
       autoColor = '#EF4444';
+    } else if (from.includes('-r') || to.includes('-r')) {
+      autoColor = '#EF4444';
+    } else if (from.includes('-g') || to.includes('-g')) {
+      autoColor = '#10B981';
+    } else if (from.includes('-b') || to.includes('-b')) {
+      autoColor = '#3B82F6';
+    } else if (from.includes('-y') || to.includes('-y') || from.includes('trig') || to.includes('trig')) {
+      autoColor = '#FACC15';
     } else if (from === 'mb-p1' || to === 'mb-p1' || from.includes('sig') || to.includes('sig')) {
       autoColor = '#FACC15';
     } else {
@@ -784,16 +785,51 @@ export const useLabStore = create<LabState>((set, get) => ({
       set({ isRunning: true, completedMissions: completed });
     } else {
       playLabSound('buzz-warn', state.soundEnabled);
-      // 危険・警告演出を見せるために一瞬 isRunning は false のままにする
       set({ isRunning: false });
     }
   },
 
-  setServoAngle: (angle) => set({ servoAngle: Math.max(0, Math.min(180, angle)), servoAutoSweep: false }),
+  setServoAngle: (angle) =>
+    set({ servoAngle: Math.max(0, Math.min(180, angle)), servoAutoSweep: false }),
 
   setServoAutoSweep: (on) => set({ servoAutoSweep: on }),
 
   setAmbientLight: (val) => set({ ambientLight: Math.max(0, Math.min(100, val)) }),
+
+  setTrafficPhase: (phase) => {
+    playLabSound('click', get().soundEnabled);
+    set({ trafficPhase: phase, trafficAuto: false });
+  },
+
+  setTrafficAuto: (on) => set({ trafficAuto: on }),
+
+  setExtButtonPressed: (pressed) => {
+    if (pressed) playLabSound('click', get().soundEnabled);
+    set({ extButtonPressed: pressed });
+  },
+
+  setPotValue: (val) => set({ potValue: Math.max(0, Math.min(100, val)) }),
+
+  toggleRgbChannel: (ch) => {
+    playLabSound('click', get().soundEnabled);
+    set((s) => ({ rgbState: { ...s.rgbState, [ch]: !s.rgbState[ch] } }));
+  },
+
+  setRgbPreset: (r, g, b) => {
+    playLabSound('click', get().soundEnabled);
+    set({ rgbState: { r, g, b } });
+  },
+
+  setDistanceCm: (cm) => {
+    const clamped = Math.max(5, Math.min(100, cm));
+    const prev = get().distanceCm;
+    if (clamped < 20 && prev >= 20 && get().isRunning) {
+      playLabSound('buzz-warn', get().soundEnabled);
+    }
+    set({ distanceCm: clamped });
+  },
+
+  setSoilMoisture: (val) => set({ soilMoisture: Math.max(0, Math.min(100, val)) }),
 
   setSelectedWireColor: (color) => set({ selectedWireColor: color }),
 }));
