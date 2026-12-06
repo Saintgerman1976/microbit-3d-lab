@@ -32,8 +32,8 @@ export const CameraToolbar: React.FC = () => {
   ];
 
   return (
-    <div className="pointer-events-none absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 flex-col items-center gap-1.5">
-      <div className="hidden sm:block rounded-full bg-slate-950/65 px-3 py-0.5 text-[11px] text-slate-400 backdrop-blur-sm border border-slate-800/70 whitespace-nowrap">
+    <div className="pointer-events-none absolute bottom-3 left-1/2 z-20 flex w-full max-w-[calc(100%-1rem)] -translate-x-1/2 flex-col items-center gap-1.5 px-1">
+      <div className="hidden sm:block max-w-full truncate rounded-full bg-slate-950/65 px-3 py-0.5 text-[11px] text-slate-400 backdrop-blur-sm border border-slate-800/70">
         {mode === 'workbench'
           ? '視点固定中：端子をクリックして配線 ／ ケーブルクリックで取り外し'
           : mode === 'assembly'
@@ -41,7 +41,7 @@ export const CameraToolbar: React.FC = () => {
             : '視点固定中：ドラッグで360°回転 ／ スクロールで拡大縮小'}
       </div>
 
-      <div className="pointer-events-auto flex items-center gap-1 rounded-2xl border border-slate-700/80 bg-[#0F1722]/90 p-1.5 shadow-2xl backdrop-blur-md">
+      <div className="pointer-events-auto flex max-w-full items-center gap-1 overflow-x-auto rounded-2xl border border-slate-700/80 bg-[#0F1722]/90 p-1.5 shadow-2xl backdrop-blur-md">
         {presets.map((p) => {
           const Icon = p.icon;
           return (

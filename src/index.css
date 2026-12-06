@@ -4,14 +4,21 @@
 
 @layer base {
   html,
-  body,
-  #root {
+  body {
     height: 100%;
     width: 100%;
+    margin: 0;
+    padding: 0;
     overflow: hidden;
     background-color: #0b1117;
     color: #f1f5f9;
     font-feature-settings: 'palt' 1;
+  }
+
+  #root {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
   }
 }
 

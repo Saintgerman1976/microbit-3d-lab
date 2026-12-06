@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { ContactShadows, Environment, Lightformer, OrbitControls } from '@react-three/drei';
@@ -7,6 +7,46 @@ import { useLabStore } from '../../store/useLabStore';
 import { MicrobitBoard } from './MicrobitBoard';
 import { AssemblyTray } from './AssemblyTray';
 import { WorkbenchRig } from './WorkbenchRig';
+
+/** ウィンドウ拡大・縮小・ブラウザズーム時にWebGL解像度とアスペクト比を確実に同期する */
+const ViewportResizeSync: React.FC<{
+  containerRef: React.RefObject<HTMLDivElement>;
+}> = ({ containerRef }) => {
+  const { gl, camera, setSize } = useThree();
+
+  useEffect(() => {
+    const syncSize = () => {
+      const el = containerRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const w = Math.floor(rect.width);
+      const h = Math.floor(rect.height);
+      if (w > 0 && h > 0) {
+        gl.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+        setSize(w, h);
+        if (camera instanceof THREE.PerspectiveCamera) {
+          camera.aspect = w / h;
+          camera.updateProjectionMatrix();
+        }
+      }
+    };
+
+    syncSize();
+    const ro = new ResizeObserver(syncSize);
+    if (containerRef.current) {
+      ro.observe(containerRef.current);
+    }
+    window.addEventListener('resize', syncSize);
+    window.visualViewport?.addEventListener('resize', syncSize);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', syncSize);
+      window.visualViewport?.removeEventListener('resize', syncSize);
+    };
+  }, [containerRef, gl, camera, setSize]);
+
+  return null;
+};
 
 /** カメラ位置＆注視点をスムーズに補間するコントローラー（ユーザー操作時は即座に譲る） */
 const CameraController: React.FC = () => {
@@ -68,12 +108,18 @@ const CameraController: React.FC = () => {
 export const MicrobitScene: React.FC = () => {
   const mode = useLabStore((s) => s.mode);
   const cancelPendingTerminal = useLabStore((s) => s.cancelPendingTerminal);
+  const containerRef = useRef<HTMLDivElement>(null);
 
   return (
-    <div className="relative h-full w-full select-none bg-[radial-gradient(ellipse_at_center,_#162231_0%,_#0D141D_58%,_#080C12_100%)]">
+    <div
+      ref={containerRef}
+      className="relative h-full w-full overflow-hidden select-none bg-[radial-gradient(ellipse_at_center,_#162231_0%,_#0D141D_58%,_#080C12_100%)]"
+    >
       <Canvas
         shadows
         dpr={[1, 1.5]}
+        resize={{ scroll: false, debounce: { scroll: 50, resize: 0 } }}
+        style={{ width: '100%', height: '100%', display: 'block' }}
         camera={{ position: [2.2, 1.35, 8.2], fov: 42, near: 0.1, far: 100 }}
         gl={{
           antialias: true,
@@ -87,6 +133,7 @@ export const MicrobitScene: React.FC = () => {
           }
         }}
       >
+        <ViewportResizeSync containerRef={containerRef} />
         {/* スタジオ照明（外部HDRIに依存しない完全自己完結 Environment：frames=1 で初回のみベイク） */}
         <ambientLight intensity={0.48} />
         <hemisphereLight args={['#dceafe', '#1e293b', 0.58]} />

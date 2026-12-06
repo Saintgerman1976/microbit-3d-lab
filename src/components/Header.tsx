@@ -32,7 +32,7 @@ export const Header: React.FC = () => {
   const toggleSound = useLabStore((s) => s.toggleSound);
 
   return (
-    <header className="relative z-40 flex h-14 shrink-0 items-center justify-between gap-2 border-b border-slate-800/90 bg-[#0E1520]/95 px-3 sm:px-5 backdrop-blur-md">
+    <header className="relative z-40 flex h-14 w-full min-w-0 shrink-0 items-center justify-between gap-2 overflow-x-auto border-b border-slate-800/90 bg-[#0E1520]/95 px-3 sm:px-5 backdrop-blur-md">
       {/* 左：ロゴ＆タイトル */}
       <div className="flex shrink-0 items-center gap-2.5">
         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 border border-emerald-400/35 text-emerald-400 shadow-inner">
