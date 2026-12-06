@@ -138,12 +138,12 @@ const ROBOT_CAMERA_PRESETS: Record<
   CameraPreset,
   { position: [number, number, number]; target: [number, number, number] }
 > = {
-  iso: { position: [5.8, 10.8, 19.6], target: [0, -1.65, 0] },
-  front: { position: [0, 7.6, 22.0], target: [0, -1.65, 0] },
-  back: { position: [0, 7.6, -22.0], target: [0, -1.65, 0] },
-  wide: { position: [0.5, 14.2, 24.2], target: [0, -1.65, 0] },
-  top: { position: [0, 23.2, 2.2], target: [0, -1.65, 0] },
-  reset: { position: [3.2, 9.8, 19.8], target: [0, -1.65, 0] },
+  iso: { position: [10.5, 20.5, 36.5], target: [0, -1.65, 0] },
+  front: { position: [0, 14.5, 41.0], target: [0, -1.65, 0] },
+  back: { position: [0, 14.5, -41.0], target: [0, -1.65, 0] },
+  wide: { position: [1.0, 27.5, 45.5], target: [0, -1.65, 0] },
+  top: { position: [0, 44.0, 4.0], target: [0, -1.65, 0] },
+  reset: { position: [6.5, 19.0, 36.5], target: [0, -1.65, 0] },
 };
 
 const WIRE_PALETTE = ['#F59E0B', '#EF4444', '#38BDF8', '#10B981', '#FACC15', '#475569'];
@@ -381,8 +381,8 @@ export const useLabStore = create<LabState>((set, get) => ({
   robotTrack: 'oval',
   robotLineRules: {
     ww: 'Run',
-    bw: 'SpinLeft',
-    wb: 'SpinRight',
+    bw: 'Left',
+    wb: 'Right',
     bb: 'Run',
   },
   robotLineObstacle: false,
@@ -1007,8 +1007,8 @@ export const useLabStore = create<LabState>((set, get) => ({
     set({
       robotLineRules: {
         ww: 'Run',
-        bw: 'SpinLeft',
-        wb: 'SpinRight',
+        bw: 'Left',
+        wb: 'Right',
         bb: 'Run',
       },
     });
