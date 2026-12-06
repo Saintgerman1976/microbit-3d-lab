@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { ASSEMBLEABLE_PART_IDS, PARTS_BY_ID } from '../data/parts';
 import { QUIZ_QUESTIONS } from '../data/quizzes';
 import { WORKBENCH_MISSIONS } from '../data/missions';
+import { getMissionBreadboardSlots } from '../data/breadboardSlots';
 import type {
   AiTargetColor,
   CameraPreset,
@@ -189,8 +190,10 @@ interface LabState {
   assemblyStartedAt: number | null;
   assemblyCompletedSeconds: number | null;
 
-  // Workbench (全30ミッション対応)
+  // Workbench (全30ミッション対応：ブレッドボード部品挿入＋配線＋透視解説)
   activeMissionId: string;
+  insertedSlots: string[];
+  showBreadboardXray: boolean;
   wires: WireConnection[];
   pendingTerminalId: string | null;
   selectedWireColor: string;
@@ -262,6 +265,10 @@ interface LabState {
   autoAssembleNext: () => void;
 
   selectMission: (missionId: string) => void;
+  insertBreadboardSlot: (slotId: string) => void;
+  removeBreadboardSlot: (slotId: string) => void;
+  insertAllBreadboardSlots: () => void;
+  toggleBreadboardXray: () => void;
   clickTerminal: (terminalId: string) => void;
   cancelPendingTerminal: () => void;
   removeWire: (wireId: string) => void;
@@ -351,6 +358,8 @@ export const useLabStore = create<LabState>((set, get) => ({
   assemblyCompletedSeconds: null,
 
   activeMissionId: WORKBENCH_MISSIONS[0].id,
+  insertedSlots: [],
+  showBreadboardXray: false,
   wires: [],
   pendingTerminalId: null,
   selectedWireColor: '#F59E0B',
@@ -724,6 +733,7 @@ export const useLabStore = create<LabState>((set, get) => ({
     playLabSound('click', get().soundEnabled);
     set({
       activeMissionId: missionId,
+      insertedSlots: [],
       wires: [],
       pendingTerminalId: null,
       isRunning: false,
@@ -732,6 +742,43 @@ export const useLabStore = create<LabState>((set, get) => ({
       simToggle: true,
       simMode: 0,
     });
+  },
+
+  insertBreadboardSlot: (slotId) => {
+    const state = get();
+    if (state.insertedSlots.includes(slotId)) return;
+    playLabSound('wire', state.soundEnabled);
+    set({
+      insertedSlots: [...state.insertedSlots, slotId],
+    });
+  },
+
+  removeBreadboardSlot: (slotId) => {
+    const state = get();
+    const mission = WORKBENCH_MISSIONS.find((m) => m.id === state.activeMissionId);
+    const slot = mission ? getMissionBreadboardSlots(mission).find((s) => s.slotId === slotId) : undefined;
+    const removedTerminals = new Set(slot?.terminalIds ?? []);
+    playLabSound('click', state.soundEnabled);
+    set({
+      insertedSlots: state.insertedSlots.filter((id) => id !== slotId),
+      wires: state.wires.filter((w) => !removedTerminals.has(w.from) && !removedTerminals.has(w.to)),
+      pendingTerminalId: state.pendingTerminalId && removedTerminals.has(state.pendingTerminalId) ? null : state.pendingTerminalId,
+      isRunning: false,
+    });
+  },
+
+  insertAllBreadboardSlots: () => {
+    const state = get();
+    const mission = WORKBENCH_MISSIONS.find((m) => m.id === state.activeMissionId);
+    if (!mission) return;
+    const allIds = getMissionBreadboardSlots(mission).map((s) => s.slotId);
+    playLabSound('wire', state.soundEnabled);
+    set({ insertedSlots: allIds });
+  },
+
+  toggleBreadboardXray: () => {
+    playLabSound('click', get().soundEnabled);
+    set((s) => ({ showBreadboardXray: !s.showBreadboardXray }));
   },
 
   clickTerminal: (terminalId) => {
@@ -826,8 +873,10 @@ export const useLabStore = create<LabState>((set, get) => ({
     const state = get();
     const mission = WORKBENCH_MISSIONS.find((m) => m.id === state.activeMissionId);
     if (!mission) return;
+    const allSlotIds = getMissionBreadboardSlots(mission).map((s) => s.slotId);
     playLabSound('wire', state.soundEnabled);
     set({
+      insertedSlots: allSlotIds,
       wires: mission.sampleWires.map((sw, idx) => ({
         id: `sample-${mission.id}-${idx}`,
         from: sw.from,
@@ -848,6 +897,13 @@ export const useLabStore = create<LabState>((set, get) => ({
     }
     const mission = WORKBENCH_MISSIONS.find((m) => m.id === state.activeMissionId);
     if (!mission) return;
+    const allSlotsInserted = getMissionBreadboardSlots(mission).every((s) =>
+      state.insertedSlots.includes(s.slotId)
+    );
+    if (!allSlotsInserted) {
+      playLabSound('buzz-warn', state.soundEnabled);
+      return;
+    }
     const diag = mission.validate(state.wires);
     if (diag.canRun) {
       if (mission.rigKind === 'buzzer') {

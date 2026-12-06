@@ -20,6 +20,9 @@ export const BB_TOP_Y = DESK_Y + BB_HEIGHT; // -1.43
 export const STAGE_RIGHT_X = 3.2;
 export const STAGE_BACK_Z = -3.1;
 
+/** ワークベンチ左手前の ESD パーツトレイ基準座標（未挿入パーツ待機場所） */
+export const PARTS_TRAY_POS: [number, number, number] = [-5.0, DESK_Y, 1.75];
+
 /** micro:bit の 5つの大型リング端子のワークベンチワールド座標を返す */
 export function mbWorkbenchPin(pin: keyof typeof RING_PIN_X): [number, number, number] {
   return [

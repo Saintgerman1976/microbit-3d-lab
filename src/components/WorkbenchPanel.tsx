@@ -7,12 +7,16 @@ import {
   ChevronRight,
   Code2,
   Droplets,
+  Eye,
+  EyeOff,
   Flame,
   Hand,
   Hammer,
+  Layers,
   Moon,
   Music,
   Palette,
+  Pin,
   Play,
   Power,
   Radar,
@@ -29,7 +33,9 @@ import {
   X,
 } from 'lucide-react';
 import { MICROBIT_TERMINALS, MISSION_THEME_META, WORKBENCH_MISSIONS } from '../data/missions';
+import { getMissionBreadboardSlots } from '../data/breadboardSlots';
 import { playLabSound, playToneNote, useLabStore } from '../store/useLabStore';
+import { BreadboardGuide } from './BreadboardGuide';
 import type { MissionTheme } from '../types/microbit';
 
 const BUZZER_NOTES = [
@@ -47,6 +53,8 @@ const THEME_KEYS: MissionTheme[] = ['led', 'sound-display', 'motor', 'analog', '
 
 export const WorkbenchPanel: React.FC = () => {
   const activeMissionId = useLabStore((s) => s.activeMissionId);
+  const insertedSlots = useLabStore((s) => s.insertedSlots);
+  const showBreadboardXray = useLabStore((s) => s.showBreadboardXray);
   const wires = useLabStore((s) => s.wires);
   const pendingTerminalId = useLabStore((s) => s.pendingTerminalId);
   const isRunning = useLabStore((s) => s.isRunning);
@@ -69,6 +77,10 @@ export const WorkbenchPanel: React.FC = () => {
   const simMode = useLabStore((s) => s.simMode);
 
   const selectMission = useLabStore((s) => s.selectMission);
+  const insertBreadboardSlot = useLabStore((s) => s.insertBreadboardSlot);
+  const removeBreadboardSlot = useLabStore((s) => s.removeBreadboardSlot);
+  const insertAllBreadboardSlots = useLabStore((s) => s.insertAllBreadboardSlots);
+  const toggleBreadboardXray = useLabStore((s) => s.toggleBreadboardXray);
   const cancelPendingTerminal = useLabStore((s) => s.cancelPendingTerminal);
   const removeWire = useLabStore((s) => s.removeWire);
   const clearWires = useLabStore((s) => s.clearWires);
@@ -92,13 +104,20 @@ export const WorkbenchPanel: React.FC = () => {
 
   const [themeFilter, setThemeFilter] = useState<'all' | MissionTheme>('all');
   const [diffFilter, setDiffFilter] = useState<'all' | '初級' | '中級' | 'チャレンジ'>('all');
-  const [subTab, setSubTab] = useState<'sim' | 'build'>('sim');
+  const [subTab, setSubTab] = useState<'sim' | 'breadboard' | 'build'>('sim');
 
   const missionIndex = Math.max(
     0,
     WORKBENCH_MISSIONS.findIndex((m) => m.id === activeMissionId)
   );
   const mission = WORKBENCH_MISSIONS[missionIndex] ?? WORKBENCH_MISSIONS[0];
+
+  const missionSlots = useMemo(() => getMissionBreadboardSlots(mission), [mission]);
+  const insertedCount = useMemo(
+    () => missionSlots.filter((s) => insertedSlots.includes(s.slotId)).length,
+    [missionSlots, insertedSlots]
+  );
+  const allSlotsInserted = insertedCount === missionSlots.length;
 
   const filteredMissions = useMemo(
     () =>
@@ -247,31 +266,43 @@ export const WorkbenchPanel: React.FC = () => {
         </div>
       </section>
 
-      {/* ブロック2：ステップ切替タブ（①配線＆実験 / ②実際に作ろう） */}
-      <div className="grid grid-cols-2 gap-1 rounded-xl border border-slate-800 bg-slate-900/90 p-1">
+      {/* ブロック2：ステップ切替タブ（①挿す＆配線 / ②ブレッドボード / ③実際に作ろう） */}
+      <div className="grid grid-cols-3 gap-1 rounded-xl border border-slate-800 bg-slate-900/90 p-1">
         <button
           id="wb-tab-sim"
           type="button"
           onClick={() => setSubTab('sim')}
-          className={`flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-extrabold transition ${
+          className={`flex items-center justify-center gap-1 rounded-lg py-1.5 text-[11px] font-extrabold transition ${
             subTab === 'sim' ? 'bg-emerald-500 text-slate-950 shadow' : 'text-slate-300 hover:bg-slate-800'
           }`}
         >
-          <Cable className="h-3.5 w-3.5" /> ① 配線＆実験
+          <Cable className="h-3.5 w-3.5 shrink-0" /> ① 挿す＆配線
+        </button>
+        <button
+          id="wb-tab-breadboard"
+          type="button"
+          onClick={() => setSubTab('breadboard')}
+          className={`flex items-center justify-center gap-1 rounded-lg py-1.5 text-[11px] font-extrabold transition ${
+            subTab === 'breadboard' ? 'bg-sky-400 text-slate-950 shadow' : 'text-slate-300 hover:bg-slate-800'
+          }`}
+        >
+          <Layers className="h-3.5 w-3.5 shrink-0" /> ② しくみ解説
         </button>
         <button
           id="wb-tab-build"
           type="button"
           onClick={() => setSubTab('build')}
-          className={`flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-extrabold transition ${
+          className={`flex items-center justify-center gap-1 rounded-lg py-1.5 text-[11px] font-extrabold transition ${
             subTab === 'build' ? 'bg-amber-400 text-slate-950 shadow' : 'text-slate-300 hover:bg-slate-800'
           }`}
         >
-          <Hammer className="h-3.5 w-3.5" /> ② 実際に作ろう
+          <Hammer className="h-3.5 w-3.5 shrink-0" /> ③ 実際に作ろう
         </button>
       </div>
 
-      {subTab === 'build' ? (
+      {subTab === 'breadboard' ? (
+        <BreadboardGuide />
+      ) : subTab === 'build' ? (
         <section className="rounded-2xl border border-amber-400/35 bg-[#141D2A] p-4 space-y-3">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="rounded-md bg-amber-400/20 px-2 py-0.5 text-[11px] font-extrabold text-amber-300">
@@ -328,6 +359,161 @@ export const WorkbenchPanel: React.FC = () => {
         </section>
       ) : (
         <>
+          {/* 3ステップ進行ガイド（視線誘導） */}
+          <div className="grid grid-cols-3 gap-1.5 text-center text-[10px] font-extrabold">
+            <div
+              className={`rounded-xl border px-2 py-1.5 transition ${
+                allSlotsInserted
+                  ? 'border-emerald-500/45 bg-emerald-500/15 text-emerald-300'
+                  : 'border-emerald-400 bg-emerald-500/20 text-white shadow'
+              }`}
+            >
+              {allSlotsInserted ? '✓ ' : ''}1. パーツを挿す
+            </div>
+            <div
+              className={`rounded-xl border px-2 py-1.5 transition ${
+                allSlotsInserted && diagnostic.canRun
+                  ? 'border-emerald-500/45 bg-emerald-500/15 text-emerald-300'
+                  : allSlotsInserted
+                    ? 'border-sky-400 bg-sky-500/20 text-white shadow'
+                    : 'border-slate-800 bg-slate-900/60 text-slate-500'
+              }`}
+            >
+              {allSlotsInserted && diagnostic.canRun ? '✓ ' : ''}2. ケーブル配線
+            </div>
+            <div
+              className={`rounded-xl border px-2 py-1.5 transition ${
+                isRunning && allSlotsInserted && diagnostic.canRun
+                  ? 'border-amber-400 bg-amber-400/20 text-amber-200 shadow'
+                  : allSlotsInserted && diagnostic.canRun
+                    ? 'border-amber-400/50 bg-amber-400/10 text-amber-200'
+                    : 'border-slate-800 bg-slate-900/60 text-slate-500'
+              }`}
+            >
+              3. 通電テスト
+            </div>
+          </div>
+
+          {/* STEP 1：パーツをブレッドボードに挿そう */}
+          <section
+            className={`rounded-2xl border p-3.5 shadow-lg transition ${
+              allSlotsInserted
+                ? 'border-emerald-500/40 bg-[#122026]'
+                : 'border-emerald-400/60 bg-[#141D2A]'
+            }`}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5">
+                <Pin className="h-4 w-4 shrink-0 text-emerald-400" />
+                <span className="text-xs font-extrabold text-white">
+                  STEP 1：パーツをブレッドボードに挿そう
+                </span>
+              </div>
+              <span
+                id="wb-inserted-count"
+                className={`shrink-0 rounded-md px-2 py-0.5 font-mono text-[11px] font-extrabold ${
+                  allSlotsInserted
+                    ? 'bg-emerald-500/20 text-emerald-300'
+                    : 'bg-amber-400/20 text-amber-300'
+                }`}
+              >
+                {insertedCount} / {missionSlots.length}
+              </span>
+            </div>
+
+            {!allSlotsInserted && (
+              <p className="mt-1 text-[11px] leading-relaxed text-slate-300">
+                3Dブレッドボードの<span className="font-bold text-emerald-300">光る枠</span>か<span className="font-bold text-sky-300">トレイ上のパーツ</span>、または下の「挿す」ボタンを押そう！
+              </p>
+            )}
+
+            <div className="mt-2.5 space-y-2">
+              {missionSlots.map((slot, idx) => {
+                const isInserted = insertedSlots.includes(slot.slotId);
+                return (
+                  <div
+                    key={slot.slotId}
+                    className={`rounded-xl border p-2.5 transition ${
+                      isInserted
+                        ? 'border-emerald-500/35 bg-emerald-500/10'
+                        : 'border-slate-700/80 bg-slate-950/70'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <span
+                            className="h-2.5 w-2.5 shrink-0 rounded-full"
+                            style={{ backgroundColor: slot.accentColor }}
+                          />
+                          <span className="truncate text-xs font-extrabold text-slate-100">
+                            {slot.name}
+                          </span>
+                        </div>
+                        <div className="mt-0.5 text-[10px] font-bold text-sky-300">
+                          挿入位置：{slot.holeHint}
+                        </div>
+                      </div>
+                      <button
+                        id={`wb-insert-slot-${idx}`}
+                        type="button"
+                        onClick={() =>
+                          isInserted
+                            ? removeBreadboardSlot(slot.slotId)
+                            : insertBreadboardSlot(slot.slotId)
+                        }
+                        className={`shrink-0 rounded-lg px-2.5 py-1.5 text-[11px] font-extrabold transition active:scale-95 ${
+                          isInserted
+                            ? 'border border-emerald-400/40 bg-emerald-500/15 text-emerald-200 hover:bg-rose-500/20 hover:text-rose-200 hover:border-rose-400/40'
+                            : 'bg-emerald-500 text-slate-950 shadow hover:bg-emerald-400'
+                        }`}
+                      >
+                        {isInserted ? '✓ 挿した（抜く）' : '挿す'}
+                      </button>
+                    </div>
+                    <p className="mt-1 text-[11px] leading-snug text-slate-400">{slot.tip}</p>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* クイック操作（全部挿す / 3D透視 / しくみ解説へ） */}
+            <div className="mt-2.5 flex flex-wrap gap-1.5">
+              {!allSlotsInserted && (
+                <button
+                  id="wb-insert-all"
+                  type="button"
+                  onClick={insertAllBreadboardSlots}
+                  className="flex flex-1 items-center justify-center gap-1 rounded-lg bg-emerald-500/20 border border-emerald-400/45 px-2.5 py-1.5 text-[11px] font-extrabold text-emerald-200 hover:bg-emerald-500/30"
+                >
+                  <Sparkles className="h-3.5 w-3.5" /> 全部まとめて挿す
+                </button>
+              )}
+              <button
+                id="wb-quick-xray"
+                type="button"
+                onClick={toggleBreadboardXray}
+                className={`flex items-center justify-center gap-1 rounded-lg border px-2.5 py-1.5 text-[11px] font-extrabold transition ${
+                  showBreadboardXray
+                    ? 'border-sky-300 bg-sky-400 text-slate-950'
+                    : 'border-slate-700 bg-slate-800/90 text-slate-200 hover:bg-slate-700'
+                }`}
+              >
+                {showBreadboardXray ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                {showBreadboardXray ? '透視OFF' : '中身を透視'}
+              </button>
+              <button
+                id="wb-open-bb-guide"
+                type="button"
+                onClick={() => setSubTab('breadboard')}
+                className="flex items-center justify-center gap-1 rounded-lg border border-sky-500/35 bg-sky-500/10 px-2.5 py-1.5 text-[11px] font-bold text-sky-300 hover:bg-sky-500/20"
+              >
+                <Layers className="h-3.5 w-3.5" /> しくみを見る
+              </button>
+            </div>
+          </section>
+
+          {/* STEP 2：ミッション説明＆配線手順 */}
           <section className="rounded-2xl border border-slate-700/80 bg-[#141D2A] p-3.5 shadow-lg">
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="rounded-md bg-sky-500/15 border border-sky-500/35 px-2 py-0.5 text-[11px] font-extrabold text-sky-300">
@@ -363,28 +549,40 @@ export const WorkbenchPanel: React.FC = () => {
             )}
           </section>
 
-          {/* リアルタイム通電チェック＆実行 */}
+          {/* STEP 3：リアルタイム通電チェック＆実行 */}
           <section className="space-y-2.5">
-            <div className={`rounded-2xl border p-3.5 ${diagStyles}`}>
-              <div className="flex items-center gap-2 text-xs font-extrabold">
-                {diagnostic.severity === 'danger' ? (
-                  <ShieldAlert className="h-4 w-4 shrink-0 text-rose-400" />
-                ) : diagnostic.severity === 'warning' ? (
-                  <AlertTriangle className="h-4 w-4 shrink-0 text-amber-300" />
-                ) : diagnostic.severity === 'ok' ? (
-                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
-                ) : (
-                  <Cable className="h-4 w-4 shrink-0 text-slate-400" />
-                )}
-                <span>{diagnostic.title}</span>
-              </div>
-              <p className="mt-1.5 text-xs leading-relaxed opacity-90">{diagnostic.message}</p>
-              {diagnostic.tip && (
-                <p className="mt-1.5 rounded-lg bg-slate-950/35 px-2.5 py-1.5 text-[11px] leading-relaxed">
-                  ヒント：{diagnostic.tip}
+            {!allSlotsInserted ? (
+              <div className="rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-3.5 text-emerald-100">
+                <div className="flex items-center gap-2 text-xs font-extrabold text-emerald-300">
+                  <Pin className="h-4 w-4 shrink-0" />
+                  <span>まずは STEP 1 でパーツをブレッドボードに挿そう！</span>
+                </div>
+                <p className="mt-1.5 text-xs leading-relaxed text-slate-200">
+                  残り <span className="font-extrabold text-amber-300">{missionSlots.length - insertedCount}個</span> のパーツをブレッドボードに挿すと、ジャンパー線を挿せるピン端子が現れます。
                 </p>
-              )}
-            </div>
+              </div>
+            ) : (
+              <div className={`rounded-2xl border p-3.5 ${diagStyles}`}>
+                <div className="flex items-center gap-2 text-xs font-extrabold">
+                  {diagnostic.severity === 'danger' ? (
+                    <ShieldAlert className="h-4 w-4 shrink-0 text-rose-400" />
+                  ) : diagnostic.severity === 'warning' ? (
+                    <AlertTriangle className="h-4 w-4 shrink-0 text-amber-300" />
+                  ) : diagnostic.severity === 'ok' ? (
+                    <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
+                  ) : (
+                    <Cable className="h-4 w-4 shrink-0 text-slate-400" />
+                  )}
+                  <span>{diagnostic.title}</span>
+                </div>
+                <p className="mt-1.5 text-xs leading-relaxed opacity-90">{diagnostic.message}</p>
+                {diagnostic.tip && (
+                  <p className="mt-1.5 rounded-lg bg-slate-950/35 px-2.5 py-1.5 text-[11px] leading-relaxed">
+                    ヒント：{diagnostic.tip}
+                  </p>
+                )}
+              </div>
+            )}
 
             <button
               id="wb-run-toggle"
@@ -393,7 +591,7 @@ export const WorkbenchPanel: React.FC = () => {
               className={`flex w-full items-center justify-center gap-2 rounded-xl py-3 text-sm font-extrabold shadow-lg transition active:scale-[0.98] ${
                 isRunning
                   ? 'bg-rose-500 text-white hover:bg-rose-400'
-                  : diagnostic.canRun
+                  : allSlotsInserted && diagnostic.canRun
                     ? 'bg-emerald-500 text-slate-950 hover:bg-emerald-400'
                     : 'bg-slate-700 text-slate-200 hover:bg-slate-600'
               }`}
@@ -404,13 +602,14 @@ export const WorkbenchPanel: React.FC = () => {
                 </>
               ) : (
                 <>
-                  <Play className="h-4 w-4 fill-current" /> <span>実行する（通電テスト）</span>
+                  <Play className="h-4 w-4 fill-current" />{' '}
+                  <span>{allSlotsInserted ? '実行する（通電テスト）' : 'パーツを挿して配線したら実行！'}</span>
                 </>
               )}
             </button>
 
             {/* ======================== 全30実験インタラクティブ操作UI ======================== */}
-            {isRunning && diagnostic.canRun && (
+            {isRunning && allSlotsInserted && diagnostic.canRun && (
               <>
                 {mission.rigKind === 'traffic-light' && (
                   <div className="rounded-2xl border border-emerald-500/35 bg-slate-900/90 p-3.5 space-y-2">
@@ -736,7 +935,7 @@ export const WorkbenchPanel: React.FC = () => {
                   className="flex w-full items-center justify-center gap-2 rounded-xl border border-amber-400/45 bg-amber-400/15 py-2.5 text-xs font-extrabold text-amber-200 transition hover:bg-amber-400/25"
                 >
                   <Hammer className="h-4 w-4" />
-                  実験成功！「② 実際に作ろう」で実物パーツ＆MakeCodeを見る →
+                  実験成功！「③ 実際に作ろう」で実物パーツ＆MakeCodeを見る →
                 </button>
               </>
             )}
