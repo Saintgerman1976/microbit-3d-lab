@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   Compass,
+  Eye,
   FlipHorizontal2,
   Maximize2,
   RotateCcw,
@@ -26,7 +27,9 @@ export const CameraToolbar: React.FC = () => {
   }> = [
     { id: 'iso', label: '斜め', icon: Compass },
     { id: 'front', label: '表', icon: Square },
-    { id: 'back', label: '裏', icon: FlipHorizontal2 },
+    mode === 'robot' || mode === 'workbench'
+      ? { id: 'top', label: '真上', icon: Eye }
+      : { id: 'back', label: '裏', icon: FlipHorizontal2 },
     { id: 'wide', label: '全体', icon: Maximize2 },
     { id: 'reset', label: 'リセット', icon: RotateCcw },
   ];
@@ -35,10 +38,12 @@ export const CameraToolbar: React.FC = () => {
     <div className="pointer-events-none absolute bottom-3 left-1/2 z-20 flex w-full max-w-[calc(100%-1rem)] -translate-x-1/2 flex-col items-center gap-1.5 px-1">
       <div className="hidden sm:block max-w-full truncate rounded-full bg-slate-950/65 px-3 py-0.5 text-[11px] text-slate-400 backdrop-blur-sm border border-slate-800/70">
         {mode === 'workbench'
-          ? '視点固定中：端子をクリックして配線 ／ ケーブルクリックで取り外し'
-          : mode === 'assembly'
-            ? '視点固定中：ドラッグで回転 ／ トレイの部品を選んで光る枠をクリック'
-            : '視点固定中：ドラッグで360°回転 ／ スクロールで拡大縮小'}
+          ? '視点固定中（実寸 1:1 実験台）：端子クリックで配線 ／ ケーブルクリックで取り外し'
+          : mode === 'robot'
+            ? '視点固定中（Tiny:bit Plus 実寸比）：ドラッグで360°観察 ／ 真上ボタンでコース俯瞰'
+            : mode === 'assembly'
+              ? '視点固定中：ドラッグで回転 ／ トレイの部品を選んで光る枠をクリック'
+              : '視点固定中：ドラッグで360°回転 ／ スクロールで拡大縮小'}
       </div>
 
       <div className="pointer-events-auto flex max-w-full items-center gap-1 overflow-x-auto rounded-2xl border border-slate-700/80 bg-[#0F1722]/90 p-1.5 shadow-2xl backdrop-blur-md">

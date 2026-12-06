@@ -3,12 +3,19 @@ import { ASSEMBLEABLE_PART_IDS, PARTS_BY_ID } from '../data/parts';
 import { QUIZ_QUESTIONS } from '../data/quizzes';
 import { WORKBENCH_MISSIONS } from '../data/missions';
 import type {
+  AiTargetColor,
   CameraPreset,
   ConfidenceLevel,
   LabMode,
   LedPatternId,
   PartId,
   QuizRecord,
+  RobotAction,
+  RobotLightColor,
+  RobotLineRules,
+  RobotMissionId,
+  RobotTelemetry,
+  RobotTrackKind,
   SolderBurst,
   WireConnection,
 } from '../types/microbit';
@@ -119,11 +126,12 @@ const CAMERA_PRESETS: Record<
   CameraPreset,
   { position: [number, number, number]; target: [number, number, number] }
 > = {
-  iso: { position: [2.8, 1.8, 7.2], target: [0, -0.45, 0] },
-  front: { position: [0, -0.35, 7.6], target: [0, -0.35, 0] },
-  back: { position: [0, 0.05, -7.2], target: [0, 0, 0] },
-  wide: { position: [0.3, 0.65, 9.2], target: [0, -1.15, 0.25] },
-  reset: { position: [2.2, 1.35, 8.2], target: [0, -0.7, 0] },
+  iso: { position: [3.2, 4.2, 11.2], target: [0.1, -0.75, -0.2] },
+  front: { position: [0, 0.2, 10.6], target: [0, -0.45, 0] },
+  back: { position: [0, 0.1, -7.8], target: [0, 0, 0] },
+  wide: { position: [0.4, 5.2, 13.8], target: [0, -1.1, 0] },
+  top: { position: [0, 11.4, 3.0], target: [0, -1.65, -0.2] },
+  reset: { position: [1.8, 3.4, 11.4], target: [0, -0.75, 0] },
 };
 
 const WIRE_PALETTE = ['#F59E0B', '#EF4444', '#38BDF8', '#10B981', '#FACC15', '#475569'];
@@ -177,7 +185,6 @@ interface LabState {
   isRunning: boolean;
   completedMissions: string[];
 
-  // インタラクティブ制御パラメータ（全30ミッション共通・専用）
   servoAngle: number;
   servoAngle2: number;
   servoAutoSweep: boolean;
@@ -189,9 +196,26 @@ interface LabState {
   rgbState: { r: boolean; g: boolean; b: boolean };
   distanceCm: number;
   soilMoisture: number;
-  simLevel: number; // 0..100 汎用スライダー（風量・温度・音量・雨量・傾き・炎・黒線・磁石距離など）
-  simToggle: boolean; // 汎用スイッチ（踏切閉鎖・人感検知・タッチランプ・リレーON・バイブONなど）
-  simMode: number; // 0 | 1 | 2 汎用パターン切替（NeoPixelパターン・レベルメーター等）
+  simLevel: number;
+  simToggle: boolean;
+  simMode: number;
+
+  // Robot Lab (Yahboom Tiny:bit Plus 専用モード)
+  robotMission: RobotMissionId;
+  robotRunning: boolean;
+  robotResetNonce: number;
+  robotManualAction: RobotAction;
+  robotSpeed: number; // 0..255
+  robotLightColor: RobotLightColor;
+  robotTrack: RobotTrackKind;
+  robotLineRules: RobotLineRules;
+  robotLineObstacle: boolean;
+  robotObstacleThresholdCm: number;
+  robotObstacleAvoidMode: 'stop' | 'avoid';
+  robotAiTargetColor: AiTargetColor;
+  robotAiTargetOrbit: boolean;
+  robotAiTargetAngleDeg: number;
+  robotTelemetry: RobotTelemetry;
 
   // Actions
   setMode: (mode: LabMode) => void;
@@ -248,6 +272,25 @@ interface LabState {
   setSimToggle: (on: boolean) => void;
   setSimMode: (mode: number) => void;
   setSelectedWireColor: (color: string) => void;
+
+  // Robot Lab actions
+  setRobotMission: (mission: RobotMissionId) => void;
+  setRobotRunning: (running: boolean) => void;
+  resetRobotPose: () => void;
+  setRobotManualAction: (action: RobotAction) => void;
+  setRobotSpeed: (speed: number) => void;
+  setRobotLightColor: (color: RobotLightColor) => void;
+  setRobotTrack: (track: RobotTrackKind) => void;
+  setRobotLineRule: (key: keyof RobotLineRules, action: RobotAction) => void;
+  resetRobotLineRules: () => void;
+  setRobotLineObstacle: (on: boolean) => void;
+  setRobotObstacleThresholdCm: (cm: number) => void;
+  setRobotObstacleAvoidMode: (mode: 'stop' | 'avoid') => void;
+  setRobotAiTargetColor: (color: AiTargetColor) => void;
+  setRobotAiTargetOrbit: (on: boolean) => void;
+  setRobotAiTargetAngleDeg: (deg: number) => void;
+  triggerRobotHorn: () => void;
+  updateRobotTelemetry: (telemetry: RobotTelemetry) => void;
 }
 
 let cameraKeyCounter = 1;
@@ -317,6 +360,38 @@ export const useLabStore = create<LabState>((set, get) => ({
   simToggle: true,
   simMode: 0,
 
+  robotMission: 'manual',
+  robotRunning: false,
+  robotResetNonce: 1,
+  robotManualAction: 'Stop',
+  robotSpeed: 110,
+  robotLightColor: 'cyan',
+  robotTrack: 'oval',
+  robotLineRules: {
+    ww: 'Run',
+    bw: 'SpinLeft',
+    wb: 'SpinRight',
+    bb: 'Run',
+  },
+  robotLineObstacle: false,
+  robotObstacleThresholdCm: 20,
+  robotObstacleAvoidMode: 'avoid',
+  robotAiTargetColor: 'red',
+  robotAiTargetOrbit: true,
+  robotAiTargetAngleDeg: 30,
+  robotTelemetry: {
+    leftBlack: false,
+    rightBlack: false,
+    distanceCm: 99,
+    currentAction: 'Stop',
+    laps: 0,
+    elapsedSec: 0,
+    aiDetected: false,
+    aiBearing: 'lost',
+    aiDistanceCm: 99,
+    braking: false,
+  },
+
   setMode: (mode) => {
     const state = get();
     playLabSound('click', state.soundEnabled);
@@ -330,6 +405,8 @@ export const useLabStore = create<LabState>((set, get) => ({
       });
     } else if (mode === 'workbench') {
       set({ mode, pendingTerminalId: null });
+    } else if (mode === 'robot') {
+      set({ mode, robotRunning: false, robotManualAction: 'Stop' });
     } else if (mode === 'quiz') {
       set({ mode, showLabels: false });
     } else {
@@ -849,4 +926,107 @@ export const useLabStore = create<LabState>((set, get) => ({
   },
 
   setSelectedWireColor: (color) => set({ selectedWireColor: color }),
+
+  // ======================== ROBOT LAB (Tiny:bit Plus・視点固定) ========================
+  setRobotMission: (mission) => {
+    playLabSound('click', get().soundEnabled);
+    set((s) => ({
+      robotMission: mission,
+      robotRunning: false,
+      robotManualAction: 'Stop',
+      robotResetNonce: s.robotResetNonce + 1,
+    }));
+  },
+
+  setRobotRunning: (running) => {
+    playLabSound(running ? 'correct' : 'click', get().soundEnabled);
+    set({
+      robotRunning: running,
+      robotManualAction: running ? get().robotManualAction : 'Stop',
+    });
+  },
+
+  resetRobotPose: () => {
+    playLabSound('click', get().soundEnabled);
+    set((s) => ({
+      robotRunning: false,
+      robotManualAction: 'Stop',
+      robotResetNonce: s.robotResetNonce + 1,
+      robotTelemetry: {
+        ...s.robotTelemetry,
+        laps: 0,
+        elapsedSec: 0,
+        currentAction: 'Stop',
+        braking: false,
+      },
+    }));
+  },
+
+  setRobotManualAction: (action) => {
+    set({ robotManualAction: action, robotRunning: action !== 'Stop' });
+  },
+
+  setRobotSpeed: (speed) => set({ robotSpeed: Math.max(40, Math.min(255, speed)) }),
+
+  setRobotLightColor: (color) => {
+    playLabSound('click', get().soundEnabled);
+    set({ robotLightColor: color });
+  },
+
+  setRobotTrack: (track) => {
+    playLabSound('click', get().soundEnabled);
+    set((s) => ({
+      robotTrack: track,
+      robotRunning: false,
+      robotResetNonce: s.robotResetNonce + 1,
+    }));
+  },
+
+  setRobotLineRule: (key, action) => {
+    playLabSound('click', get().soundEnabled);
+    set((s) => ({
+      robotLineRules: { ...s.robotLineRules, [key]: action },
+    }));
+  },
+
+  resetRobotLineRules: () => {
+    playLabSound('click', get().soundEnabled);
+    set({
+      robotLineRules: {
+        ww: 'Run',
+        bw: 'SpinLeft',
+        wb: 'SpinRight',
+        bb: 'Run',
+      },
+    });
+  },
+
+  setRobotLineObstacle: (on) => {
+    playLabSound('click', get().soundEnabled);
+    set({ robotLineObstacle: on });
+  },
+
+  setRobotObstacleThresholdCm: (cm) =>
+    set({ robotObstacleThresholdCm: Math.max(10, Math.min(45, cm)) }),
+
+  setRobotObstacleAvoidMode: (mode) => {
+    playLabSound('click', get().soundEnabled);
+    set({ robotObstacleAvoidMode: mode });
+  },
+
+  setRobotAiTargetColor: (color) => {
+    playLabSound('click', get().soundEnabled);
+    set({ robotAiTargetColor: color });
+  },
+
+  setRobotAiTargetOrbit: (on) => set({ robotAiTargetOrbit: on }),
+
+  setRobotAiTargetAngleDeg: (deg) =>
+    set({ robotAiTargetAngleDeg: ((deg % 360) + 360) % 360, robotAiTargetOrbit: false }),
+
+  triggerRobotHorn: () => {
+    playLabSound('melody', get().soundEnabled);
+  },
+
+  updateRobotTelemetry: (telemetry) => set({ robotTelemetry: telemetry }),
 }));

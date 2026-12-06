@@ -1,4 +1,4 @@
-export type LabMode = 'lesson' | 'quiz' | 'assembly' | 'workbench';
+export type LabMode = 'lesson' | 'quiz' | 'assembly' | 'workbench' | 'robot';
 
 export type BoardSide = 'front' | 'back';
 
@@ -10,7 +10,37 @@ export type PartCategory =
   | 'power'
   | 'connectivity';
 
-export type CameraPreset = 'iso' | 'front' | 'back' | 'wide' | 'reset';
+export type CameraPreset = 'iso' | 'front' | 'back' | 'wide' | 'top' | 'reset';
+
+export type RobotMissionId = 'manual' | 'line-trace' | 'obstacle' | 'ai-color';
+
+export type RobotAction = 'Run' | 'Back' | 'Left' | 'Right' | 'SpinLeft' | 'SpinRight' | 'Stop';
+
+export type RobotLightColor = 'off' | 'white' | 'red' | 'green' | 'blue' | 'yellow' | 'cyan';
+
+export type RobotTrackKind = 'oval' | 'figure8';
+
+export type AiTargetColor = 'red' | 'green' | 'blue';
+
+export interface RobotLineRules {
+  ww: RobotAction; // 左白・右白
+  bw: RobotAction; // 左黒・右白
+  wb: RobotAction; // 左白・右黒
+  bb: RobotAction; // 左黒・右黒
+}
+
+export interface RobotTelemetry {
+  leftBlack: boolean;
+  rightBlack: boolean;
+  distanceCm: number;
+  currentAction: RobotAction;
+  laps: number;
+  elapsedSec: number;
+  aiDetected: boolean;
+  aiBearing: 'left' | 'center' | 'right' | 'lost';
+  aiDistanceCm: number;
+  braking: boolean;
+}
 
 export type LedPatternId = 'heart' | 'smile' | 'arrow' | 'music' | 'sun' | 'moon' | 'alert' | 'off';
 

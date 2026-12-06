@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   BookOpen,
+  Bot,
   Cpu,
   GitCompare,
   HelpCircle,
@@ -22,6 +23,7 @@ const NAV_ITEMS: Array<{
   { mode: 'quiz', label: 'クイズ', en: 'Quiz', icon: HelpCircle },
   { mode: 'assembly', label: '組み立て', en: 'Assembly', icon: Wrench },
   { mode: 'workbench', label: '配線実験', en: 'Workbench', icon: Zap },
+  { mode: 'robot', label: 'ロボット', en: 'Tiny:bit', icon: Bot },
 ];
 
 export const Header: React.FC = () => {

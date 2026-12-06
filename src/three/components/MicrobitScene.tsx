@@ -7,6 +7,8 @@ import { useLabStore } from '../../store/useLabStore';
 import { MicrobitBoard } from './MicrobitBoard';
 import { AssemblyTray } from './AssemblyTray';
 import { WorkbenchRig } from './WorkbenchRig';
+import { RobotArena } from './RobotArena';
+import { WB_BOARD_POS } from '../workbenchLayout';
 
 /** ウィンドウ拡大・縮小・ブラウザズーム時にWebGL解像度とアスペクト比を確実に同期する */
 const ViewportResizeSync: React.FC<{
@@ -89,11 +91,11 @@ const CameraController: React.FC = () => {
     <OrbitControls
       ref={controlsRef}
       makeDefault
-      target={[0, -0.7, 0]}
+      target={[0, -0.75, 0]}
       enableDamping
       dampingFactor={0.07}
-      minDistance={2.8}
-      maxDistance={16}
+      minDistance={2.6}
+      maxDistance={24}
       autoRotate={autoRotate}
       autoRotateSpeed={1.6}
       onStart={() => {
@@ -120,7 +122,7 @@ export const MicrobitScene: React.FC = () => {
         dpr={[1, 1.5]}
         resize={{ scroll: false, debounce: { scroll: 50, resize: 0 } }}
         style={{ width: '100%', height: '100%', display: 'block' }}
-        camera={{ position: [2.2, 1.35, 8.2], fov: 42, near: 0.1, far: 100 }}
+        camera={{ position: [1.8, 3.4, 11.4], fov: 42, near: 0.1, far: 120 }}
         gl={{
           antialias: true,
           powerPreference: 'high-performance',
@@ -138,20 +140,20 @@ export const MicrobitScene: React.FC = () => {
         <ambientLight intensity={0.48} />
         <hemisphereLight args={['#dceafe', '#1e293b', 0.58]} />
         <directionalLight
-          position={[6, 8, 7]}
+          position={[7, 11, 8]}
           intensity={1.55}
           castShadow
           shadow-mapSize-width={1024}
           shadow-mapSize-height={1024}
           shadow-camera-near={1}
-          shadow-camera-far={25}
-          shadow-camera-left={-6}
-          shadow-camera-right={6}
-          shadow-camera-top={6}
-          shadow-camera-bottom={-6}
+          shadow-camera-far={32}
+          shadow-camera-left={-11}
+          shadow-camera-right={11}
+          shadow-camera-top={11}
+          shadow-camera-bottom={-11}
         />
-        <directionalLight position={[-6, -3, -7]} intensity={0.95} color="#bae6fd" />
-        <pointLight position={[0, 4, -5]} intensity={0.7} color="#fef3c7" />
+        <directionalLight position={[-7, 3, -8]} intensity={0.9} color="#bae6fd" />
+        <pointLight position={[0, 5, -5]} intensity={0.7} color="#fef3c7" />
 
         <Environment frames={1} resolution={128}>
           <Lightformer
@@ -188,26 +190,34 @@ export const MicrobitScene: React.FC = () => {
           />
         </Environment>
 
-        {/* メイン micro:bit V2 3Dモデル */}
-        <MicrobitBoard />
+        {/* ロボットモードは実寸比 Tiny:bit Plus テストアリーナ、それ以外は micro:bit V2 本体 */}
+        {mode === 'robot' ? (
+          <RobotArena />
+        ) : (
+          <group position={mode === 'workbench' ? WB_BOARD_POS : [0, 0, 0]}>
+            <MicrobitBoard />
+          </group>
+        )}
 
         {/* 分解・組み立てモード時の3Dトレイ＆フットプリント */}
         {mode === 'assembly' && <AssemblyTray />}
 
-        {/* ワークベンチモード時の外部電子部品＆3D配線ケーブル */}
+        {/* ワークベンチモード時の1:1実寸実験台・市販電子部品＆3D配線ケーブル */}
         {mode === 'workbench' && <WorkbenchRig />}
 
-        {/* 柔らかい接地シャドウ（frames=1 で軽量ベイク） */}
-        <ContactShadows
-          key={mode}
-          frames={1}
-          resolution={256}
-          position={[0, mode === 'assembly' || mode === 'workbench' ? -4.1 : -2.65, 0]}
-          opacity={0.42}
-          scale={12}
-          blur={2.2}
-          far={6}
-        />
+        {/* 柔らかい接地シャドウ（実験台テーブルを持たない Lesson/Quiz/Assembly のみ軽量ベイク） */}
+        {mode !== 'workbench' && mode !== 'robot' && (
+          <ContactShadows
+            key={mode}
+            frames={1}
+            resolution={256}
+            position={[0, mode === 'assembly' ? -4.1 : -2.65, 0]}
+            opacity={0.42}
+            scale={12}
+            blur={2.2}
+            far={6}
+          />
+        )}
 
         <CameraController />
       </Canvas>

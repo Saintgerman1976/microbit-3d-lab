@@ -7,6 +7,7 @@ import { LessonPanel } from './components/LessonPanel';
 import { QuizPanel } from './components/QuizPanel';
 import { AssemblyPanel } from './components/AssemblyPanel';
 import { WorkbenchPanel } from './components/WorkbenchPanel';
+import { RobotPanel } from './components/RobotPanel';
 import { CompareModal } from './components/CompareModal';
 import { MicrobitScene } from './three/components/MicrobitScene';
 
@@ -42,6 +43,7 @@ export const App: React.FC = () => {
               {mode === 'quiz' && <QuizPanel />}
               {mode === 'assembly' && <AssemblyPanel />}
               {mode === 'workbench' && <WorkbenchPanel />}
+              {mode === 'robot' && <RobotPanel />}
             </motion.div>
           </AnimatePresence>
         </aside>
