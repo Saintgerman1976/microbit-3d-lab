@@ -1,0 +1,59 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    width: 100%;
+    overflow: hidden;
+    background-color: #0b1117;
+    color: #f1f5f9;
+    font-feature-settings: 'palt' 1;
+  }
+}
+
+/* Custom subtle scrollbars for lab panels */
+.lab-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.lab-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.lab-scroll::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.22);
+  border-radius: 9999px;
+}
+.lab-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.42);
+}
+
+/* Custom range slider for workbench controls */
+input[type='range'].lab-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  background: #1e293b;
+  height: 6px;
+  border-radius: 999px;
+  outline: none;
+}
+
+input[type='range'].lab-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: #00d084;
+  border: 2px solid #0b1117;
+  cursor: pointer;
+  box-shadow: 0 0 0 3px rgba(0, 208, 132, 0.25);
+  transition: transform 0.12s ease;
+}
+
+input[type='range'].lab-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.12);
+}

@@ -1,0 +1,168 @@
+import React, { useRef } from 'react';
+import * as THREE from 'three';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { ContactShadows, Environment, Lightformer, OrbitControls } from '@react-three/drei';
+import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
+import { useLabStore } from '../../store/useLabStore';
+import { MicrobitBoard } from './MicrobitBoard';
+import { AssemblyTray } from './AssemblyTray';
+import { WorkbenchRig } from './WorkbenchRig';
+
+/** カメラ位置＆注視点をスムーズに補間するコントローラー（ユーザー操作時は即座に譲る） */
+const CameraController: React.FC = () => {
+  const controlsRef = useRef<OrbitControlsImpl>(null);
+  const { camera } = useThree();
+
+  const cameraGoal = useLabStore((s) => s.cameraGoal);
+  const autoRotate = useLabStore((s) => s.autoRotate);
+  const clearCameraGoal = useLabStore((s) => s.clearCameraGoal);
+
+  const targetPosVec = useRef(new THREE.Vector3());
+  const targetLookVec = useRef(new THREE.Vector3());
+
+  useFrame((_, delta) => {
+    const controls = controlsRef.current;
+    if (!controls) return;
+
+    if (cameraGoal) {
+      targetPosVec.current.set(...cameraGoal.position);
+      targetLookVec.current.set(...cameraGoal.target);
+
+      const step = 1 - Math.exp(-6.5 * delta);
+      camera.position.lerp(targetPosVec.current, step);
+      controls.target.lerp(targetLookVec.current, step);
+      controls.update();
+
+      if (
+        camera.position.distanceTo(targetPosVec.current) < 0.04 &&
+        controls.target.distanceTo(targetLookVec.current) < 0.04
+      ) {
+        camera.position.copy(targetPosVec.current);
+        controls.target.copy(targetLookVec.current);
+        controls.update();
+        clearCameraGoal();
+      }
+    }
+  });
+
+  return (
+    <OrbitControls
+      ref={controlsRef}
+      makeDefault
+      enableDamping
+      dampingFactor={0.07}
+      minDistance={2.8}
+      maxDistance={15}
+      autoRotate={autoRotate}
+      autoRotateSpeed={1.6}
+      onStart={() => {
+        if (useLabStore.getState().cameraGoal) {
+          clearCameraGoal();
+        }
+      }}
+    />
+  );
+};
+
+export const MicrobitScene: React.FC = () => {
+  const mode = useLabStore((s) => s.mode);
+  const cancelPendingTerminal = useLabStore((s) => s.cancelPendingTerminal);
+
+  return (
+    <div className="relative h-full w-full select-none bg-[radial-gradient(ellipse_at_center,_#162231_0%,_#0D141D_58%,_#080C12_100%)]">
+      <Canvas
+        shadows
+        dpr={[1, 1.5]}
+        camera={{ position: [3.4, 2.3, 6.2], fov: 40, near: 0.1, far: 100 }}
+        gl={{
+          antialias: true,
+          powerPreference: 'high-performance',
+          toneMapping: THREE.ACESFilmicToneMapping,
+          toneMappingExposure: 1.08,
+        }}
+        onPointerMissed={() => {
+          if (useLabStore.getState().mode === 'workbench') {
+            cancelPendingTerminal();
+          }
+        }}
+      >
+        {/* スタジオ照明（外部HDRIに依存しない完全自己完結 Environment：frames=1 で初回のみベイク） */}
+        <ambientLight intensity={0.48} />
+        <hemisphereLight args={['#dceafe', '#1e293b', 0.58]} />
+        <directionalLight
+          position={[6, 8, 7]}
+          intensity={1.55}
+          castShadow
+          shadow-mapSize-width={1024}
+          shadow-mapSize-height={1024}
+          shadow-camera-near={1}
+          shadow-camera-far={25}
+          shadow-camera-left={-6}
+          shadow-camera-right={6}
+          shadow-camera-top={6}
+          shadow-camera-bottom={-6}
+        />
+        <directionalLight position={[-6, -3, -7]} intensity={0.95} color="#bae6fd" />
+        <pointLight position={[0, 4, -5]} intensity={0.7} color="#fef3c7" />
+
+        <Environment frames={1} resolution={128}>
+          <Lightformer
+            form="rect"
+            intensity={2.2}
+            color="#ffffff"
+            scale={[10, 4, 1]}
+            position={[0, 6, 6]}
+            rotation={[Math.PI / 4, 0, 0]}
+          />
+          <Lightformer
+            form="rect"
+            intensity={1.6}
+            color="#e0f2fe"
+            scale={[8, 4, 1]}
+            position={[-6, 3, -6]}
+            rotation={[0, Math.PI / 4, 0]}
+          />
+          <Lightformer
+            form="rect"
+            intensity={1.4}
+            color="#fef3c7"
+            scale={[8, 4, 1]}
+            position={[6, 2, -5]}
+            rotation={[0, -Math.PI / 4, 0]}
+          />
+          <Lightformer
+            form="ring"
+            intensity={0.9}
+            color="#00d084"
+            scale={[6, 6, 1]}
+            position={[0, -5, 2]}
+            rotation={[-Math.PI / 2, 0, 0]}
+          />
+        </Environment>
+
+        {/* メイン micro:bit V2 3Dモデル */}
+        <MicrobitBoard />
+
+        {/* 分解・組み立てモード時の3Dトレイ＆フットプリント */}
+        {mode === 'assembly' && <AssemblyTray />}
+
+        {/* ワークベンチモード時の外部電子部品＆3D配線ケーブル */}
+        {mode === 'workbench' && <WorkbenchRig />}
+
+        {/* 柔らかい接地シャドウ（frames=1 で軽量ベイク） */}
+        <ContactShadows
+          key={mode}
+          frames={1}
+          resolution={256}
+          position={[0, mode === 'assembly' || mode === 'workbench' ? -4.1 : -2.65, 0]}
+          opacity={0.42}
+          scale={12}
+          blur={2.2}
+          far={6}
+        />
+
+        <CameraController />
+      </Canvas>
+    </div>
+  );
+};
