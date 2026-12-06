@@ -134,6 +134,18 @@ const CAMERA_PRESETS: Record<
   reset: { position: [1.8, 3.4, 11.4], target: [0, -0.75, 0] },
 };
 
+const ROBOT_CAMERA_PRESETS: Record<
+  CameraPreset,
+  { position: [number, number, number]; target: [number, number, number] }
+> = {
+  iso: { position: [5.8, 10.8, 19.6], target: [0, -1.65, 0] },
+  front: { position: [0, 7.6, 22.0], target: [0, -1.65, 0] },
+  back: { position: [0, 7.6, -22.0], target: [0, -1.65, 0] },
+  wide: { position: [0.5, 14.2, 24.2], target: [0, -1.65, 0] },
+  top: { position: [0, 23.2, 2.2], target: [0, -1.65, 0] },
+  reset: { position: [3.2, 9.8, 19.8], target: [0, -1.65, 0] },
+};
+
 const WIRE_PALETTE = ['#F59E0B', '#EF4444', '#38BDF8', '#10B981', '#FACC15', '#475569'];
 
 export type TrafficPhase = 'green' | 'yellow' | 'red';
@@ -425,7 +437,8 @@ export const useLabStore = create<LabState>((set, get) => ({
   toggleSound: () => set((s) => ({ soundEnabled: !s.soundEnabled })),
 
   setCameraPreset: (preset) => {
-    const p = CAMERA_PRESETS[preset];
+    const table = get().mode === 'robot' ? ROBOT_CAMERA_PRESETS : CAMERA_PRESETS;
+    const p = table[preset];
     set({
       cameraGoal: makeCameraGoal(p.position, p.target),
       autoRotate: preset === 'reset' ? false : get().autoRotate,

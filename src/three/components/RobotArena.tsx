@@ -18,27 +18,27 @@ import type { AiTargetColor, RobotAction, RobotMissionId, RobotTrackKind } from 
  */
 const MM = 1 / 65;
 const ARENA_Y = -1.65;
-const ARENA_W = 8.6;
-const ARENA_D = 6.2;
-const HALF_W = ARENA_W / 2 - 0.72;
-const HALF_D = ARENA_D / 2 - 0.72;
-const LINE_HALF_W = 0.165; // 黒ビニールテープ実寸 約21mm幅
+const ARENA_W = 18.4; // 約 120cm（従来の2.14倍幅・約4.5倍面積！）
+const ARENA_D = 13.0; // 約 85cm
+const HALF_W = ARENA_W / 2 - 0.95;
+const HALF_D = ARENA_D / 2 - 0.95;
+const LINE_HALF_W = 0.21; // 黒ビニールテープ 約27mm幅
 
 const WHEEL_R = 22 * MM; // 0.338
 const CAR_CENTER_Y = ARENA_Y + WHEEL_R;
 
-/** オーバルコース定数 */
-const OVAL_STRAIGHT_HALF = 1.5;
-const OVAL_RADIUS = 1.62;
+/** オーバルコース定数（ゆったり走れる大型オーバル） */
+const OVAL_STRAIGHT_HALF = 4.2;
+const OVAL_RADIUS = 3.85;
 
-/** 8の字コースの240点サンプルを生成 */
+/** 8の字コースの320点サンプルを生成 */
 function buildFigure8Points(): Array<[number, number]> {
   const pts: Array<[number, number]> = [];
-  const N = 240;
+  const N = 320;
   for (let i = 0; i < N; i++) {
     const t = (i / N) * Math.PI * 2;
-    const x = 2.75 * Math.sin(t);
-    const z = 1.48 * Math.sin(2 * t);
+    const x = 6.8 * Math.sin(t);
+    const z = 3.9 * Math.sin(2 * t);
     pts.push([x, z]);
   }
   return pts;
@@ -71,7 +71,7 @@ function isPointOnBlackLine(px: number, pz: number, track: RobotTrackKind): bool
 
 /** コースマットのHTML5 Canvasプロシージャルテクスチャ生成 */
 function createArenaTexture(mission: RobotMissionId, track: RobotTrackKind): THREE.CanvasTexture {
-  const cw = 1280;
+  const cw = 1536;
   const ch = Math.round(cw * (ARENA_D / ARENA_W));
   const canvas = document.createElement('canvas');
   canvas.width = cw;
@@ -90,18 +90,18 @@ function createArenaTexture(mission: RobotMissionId, track: RobotTrackKind): THR
   ctx.fillStyle = isLineMode ? '#F1F5F9' : '#103732';
   ctx.fillRect(0, 0, cw, ch);
 
-  // 2. 5cm方眼グリッド（50mm = 50 * MM units）
-  const step5cm = 50 * MM;
-  ctx.strokeStyle = isLineMode ? 'rgba(100, 116, 139, 0.16)' : 'rgba(190, 250, 235, 0.16)';
-  ctx.lineWidth = 1.5;
-  for (let gx = -ARENA_W / 2; gx <= ARENA_W / 2; gx += step5cm) {
+  // 2. 10cm方眼グリッド（100mm = 100 * MM units）
+  const step10cm = 100 * MM;
+  ctx.strokeStyle = isLineMode ? 'rgba(100, 116, 139, 0.16)' : 'rgba(190, 250, 235, 0.17)';
+  ctx.lineWidth = 1.6;
+  for (let gx = -ARENA_W / 2; gx <= ARENA_W / 2; gx += step10cm) {
     const [px] = toPx(gx, 0);
     ctx.beginPath();
     ctx.moveTo(px, 0);
     ctx.lineTo(px, ch);
     ctx.stroke();
   }
-  for (let gz = -ARENA_D / 2; gz <= ARENA_D / 2; gz += step5cm) {
+  for (let gz = -ARENA_D / 2; gz <= ARENA_D / 2; gz += step10cm) {
     const [, py] = toPx(0, gz);
     ctx.beginPath();
     ctx.moveTo(0, py);
@@ -112,7 +112,7 @@ function createArenaTexture(mission: RobotMissionId, track: RobotTrackKind): THR
   // 外周ボーダーライン
   ctx.strokeStyle = isLineMode ? '#94A3B8' : '#00D084';
   ctx.lineWidth = 8;
-  ctx.strokeRect(18, 18, cw - 36, ch - 36);
+  ctx.strokeRect(20, 20, cw - 40, ch - 40);
 
   // 3. ライントレース用の実寸一致・黒線コース描画
   if (isLineMode) {
@@ -147,38 +147,41 @@ function createArenaTexture(mission: RobotMissionId, track: RobotTrackKind): THR
     const [sx, sy] = track === 'oval' ? toPx(0, OVAL_RADIUS) : toPx(0, 0);
     ctx.strokeStyle = '#10B981';
     ctx.lineWidth = 6;
-    ctx.setLineDash([10, 8]);
+    ctx.setLineDash([12, 8]);
     ctx.beginPath();
-    ctx.moveTo(sx, sy - 42);
-    ctx.lineTo(sx, sy + 42);
+    ctx.moveTo(sx, sy - 46);
+    ctx.lineTo(sx, sy + 46);
     ctx.stroke();
     ctx.setLineDash([]);
 
     ctx.fillStyle = '#047857';
     ctx.font = '800 24px "BIZ UDPGothic", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('START / GOAL', sx, sy + 68);
+    ctx.fillText('START / GOAL', sx, sy + 76);
     ctx.restore();
   } else {
     const [cx, cy] = toPx(0, 0);
-    ctx.strokeStyle = 'rgba(0, 208, 132, 0.3)';
+    ctx.strokeStyle = 'rgba(0, 208, 132, 0.25)';
     ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.arc(cx, cy, scaleW(1.6), 0, Math.PI * 2);
+    ctx.arc(cx, cy, scaleW(2.4), 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(cx, cy, scaleW(4.6), 0, Math.PI * 2);
     ctx.stroke();
   }
 
   // 右下＆左上 実寸スケール表記
-  ctx.fillStyle = isLineMode ? 'rgba(51, 65, 85, 0.72)' : 'rgba(205, 255, 240, 0.72)';
-  ctx.font = '700 20px "JetBrains Mono", "BIZ UDPGothic", sans-serif';
+  ctx.fillStyle = isLineMode ? 'rgba(51, 65, 85, 0.72)' : 'rgba(205, 255, 240, 0.75)';
+  ctx.font = '700 22px "JetBrains Mono", "BIZ UDPGothic", sans-serif';
   ctx.textAlign = 'left';
-  ctx.fillText('YAHBOOM TINY:BIT PLUS (106.8×105×100.7mm)  |  micro:bit V2 (52×42mm) 実寸比', 36, 48);
+  ctx.fillText('YAHBOOM TINY:BIT PLUS (106.8×105×100.7mm)  |  大型テストアリーナ (120×85cm)', 40, 54);
   ctx.textAlign = 'right';
-  ctx.fillText('1マス = 5cm  |  コース 56×40cm', cw - 36, ch - 30);
+  ctx.fillText('1マス = 10cm  |  実寸比コース 120×85cm', cw - 40, ch - 34);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
+  tex.anisotropy = 4;
   tex.needsUpdate = true;
   return tex;
 }
@@ -190,15 +193,19 @@ interface ObstacleBox {
 }
 
 const OBSTACLE_PRESETS: ObstacleBox[] = [
-  { x: 2.0, z: 0.25, r: 0.42 },
-  { x: -1.75, z: -1.0, r: 0.42 },
-  { x: 0.3, z: -1.7, r: 0.42 },
-  { x: -1.8, z: 1.5, r: 0.42 },
+  { x: 2.2, z: 0.4, r: 0.48 },
+  { x: 5.8, z: -2.9, r: 0.48 },
+  { x: -5.6, z: -2.8, r: 0.48 },
+  { x: 0.4, z: -4.1, r: 0.48 },
+  { x: -5.0, z: 3.4, r: 0.48 },
+  { x: 5.0, z: 3.6, r: 0.48 },
+  { x: -0.6, z: 3.9, r: 0.48 },
 ];
 
-const LINE_TRACK_OBSTACLE: ObstacleBox = { x: 2.0, z: 0.0, r: 0.36 };
+/** オーバル正面ストレート黒ライン上の障害物 */
+const LINE_TRACK_OBSTACLE: ObstacleBox = { x: 3.2, z: OVAL_RADIUS, r: 0.42 };
 
-/** 前方超音波センサーのレイキャスト距離（cm換算: 1 unit = 6.5cm実寸 × 競技表現用スケール） */
+/** 前方超音波センサーのレイキャスト距離（実寸 cm 換算: 1 unit = 6.5cm） */
 function computeUltrasonicCm(
   rx: number,
   rz: number,
@@ -211,14 +218,14 @@ function computeUltrasonicCm(
   const ox = rx + dirX * noseOffset;
   const oz = rz + dirZ * noseOffset;
 
-  let minDistUnits = 4.8;
+  let minDistUnits = 15.2; // 約99cm上限
 
   if (Math.abs(dirX) > 1e-4) {
-    const tWallX = ((dirX > 0 ? HALF_W + 0.45 : -(HALF_W + 0.45)) - ox) / dirX;
+    const tWallX = ((dirX > 0 ? HALF_W + 0.5 : -(HALF_W + 0.5)) - ox) / dirX;
     if (tWallX > 0 && tWallX < minDistUnits) minDistUnits = tWallX;
   }
   if (Math.abs(dirZ) > 1e-4) {
-    const tWallZ = ((dirZ > 0 ? HALF_D + 0.45 : -(HALF_D + 0.45)) - oz) / dirZ;
+    const tWallZ = ((dirZ > 0 ? HALF_D + 0.5 : -(HALF_D + 0.5)) - oz) / dirZ;
     if (tWallZ > 0 && tWallZ < minDistUnits) minDistUnits = tWallZ;
   }
 
@@ -228,14 +235,14 @@ function computeUltrasonicCm(
     const along = vx * dirX + vz * dirZ;
     if (along <= 0) continue;
     const perp = Math.abs(vx * dirZ - vz * dirX);
-    const beamRadius = ob.r + 0.15 + along * 0.12;
+    const beamRadius = ob.r + 0.18 + along * 0.12;
     if (perp <= beamRadius) {
       const hitDist = Math.max(0.1, along - ob.r);
       if (hitDist < minDistUnits) minDistUnits = hitDist;
     }
   }
 
-  return Math.max(4, Math.min(99, Math.round(minDistUnits * 18)));
+  return Math.max(4, Math.min(99, Math.round(minDistUnits * 6.5)));
 }
 
 /** Yahboom Tiny:bit Plus 実寸シャーシ形状（長さ 106.8mm × 車体幅 84mm、ホイール含め 105mm） */
@@ -338,11 +345,11 @@ export const RobotArena: React.FC = () => {
       } else {
         s.x = 0;
         s.z = 0;
-        s.heading = Math.atan2(2.75, 2.96);
+        s.heading = Math.atan2(6.8, 7.8);
       }
     } else if (robotMission === 'obstacle') {
-      s.x = -1.7;
-      s.z = 0.25;
+      s.x = -2.8;
+      s.z = 0.4;
       s.heading = Math.PI / 2;
     } else {
       s.x = 0;
@@ -369,14 +376,14 @@ export const RobotArena: React.FC = () => {
     const t = clock.getElapsedTime();
     const s = simRef.current;
 
-    // 1. AI色追従ターゲットボールの位置更新
+    // 1. AI色追従ターゲットボールの位置更新（広い台座を活かした軌道半径 4.6u = 約30cm）
     if (robotMission === 'ai-color') {
       if (robotAiTargetOrbit && robotRunning) {
-        s.aiAngleRad += dt * 0.42;
+        s.aiAngleRad += dt * 0.36;
       } else if (!robotAiTargetOrbit) {
         s.aiAngleRad = (robotAiTargetAngleDeg * Math.PI) / 180;
       }
-      const orbitR = 2.55;
+      const orbitR = 4.6;
       const colorAngles: Record<AiTargetColor, number> = {
         red: s.aiAngleRad,
         green: s.aiAngleRad + (Math.PI * 2) / 3,
@@ -385,7 +392,7 @@ export const RobotArena: React.FC = () => {
       (['red', 'green', 'blue'] as const).forEach((c) => {
         const m = aiBallsRef.current[c];
         if (m) {
-          m.position.set(Math.sin(colorAngles[c]) * orbitR, ARENA_Y + 0.36, Math.cos(colorAngles[c]) * orbitR);
+          m.position.set(Math.sin(colorAngles[c]) * orbitR, ARENA_Y + 0.42, Math.cos(colorAngles[c]) * orbitR);
         }
       });
     }
@@ -397,7 +404,7 @@ export const RobotArena: React.FC = () => {
     const leftZ = -Math.sin(s.heading);
 
     const sensorFwd = 0.72;
-    const sensorSide = 0.19;
+    const sensorSide = 0.21;
     const leftSensorX = s.x + fwdX * sensorFwd + leftX * sensorSide;
     const leftSensorZ = s.z + fwdZ * sensorFwd + leftZ * sensorSide;
     const rightSensorX = s.x + fwdX * sensorFwd - leftX * sensorSide;
@@ -426,8 +433,8 @@ export const RobotArena: React.FC = () => {
       ultraPulseRef.current.visible = showWave;
       if (showWave) {
         const p = (t * 2.2) % 1;
-        ultraPulseRef.current.position.z = 0.25 + p * 1.45;
-        ultraPulseRef.current.scale.setScalar(0.55 + p * 1.4);
+        ultraPulseRef.current.position.z = 0.25 + p * 1.65;
+        ultraPulseRef.current.scale.setScalar(0.55 + p * 1.45);
         (ultraPulseRef.current.material as THREE.MeshBasicMaterial).opacity = (1 - p) * 0.75;
       }
     }
@@ -442,7 +449,7 @@ export const RobotArena: React.FC = () => {
         const dx = targetMesh.position.x - s.x;
         const dz = targetMesh.position.z - s.z;
         const distU = Math.hypot(dx, dz);
-        aiDistanceCm = Math.max(6, Math.min(99, Math.round(distU * 18)));
+        aiDistanceCm = Math.max(6, Math.min(99, Math.round(distU * 6.5)));
         const angleToTarget = Math.atan2(dx, dz);
         let rel = angleToTarget - s.heading;
         while (rel > Math.PI) rel -= Math.PI * 2;
@@ -510,7 +517,7 @@ export const RobotArena: React.FC = () => {
           action = 'SpinLeft';
         } else if (aiBearing === 'right') {
           action = 'SpinRight';
-        } else if (aiDistanceCm > 24) {
+        } else if (aiDistanceCm > 16) {
           action = 'Run';
         } else {
           action = 'Stop';
@@ -528,8 +535,8 @@ export const RobotArena: React.FC = () => {
       mat.emissiveIntensity = braking || action === 'Back' ? 3.5 : 0.2;
     }
 
-    // 6. 差動二輪キネマティクス積分
-    const baseLinear = (robotSpeed / 255) * 2.65;
+    // 6. 差動二輪キネマティクス積分（広い台座に合わせて伸びやかに走行）
+    const baseLinear = (robotSpeed / 255) * 4.2;
     let vL = 0;
     let vR = 0;
     switch (action) {
@@ -577,10 +584,10 @@ export const RobotArena: React.FC = () => {
     s.z = Math.max(-HALF_D, Math.min(HALF_D, s.z));
 
     if (robotMission === 'line-trace' && robotRunning) {
-      if (robotTrack === 'oval' && s.z > 0.8 && s.prevX < 0 && s.x >= 0) {
+      if (robotTrack === 'oval' && s.z > 2.0 && s.prevX < 0 && s.x >= 0) {
         s.laps += 1;
         playLabSound('correct', useLabStore.getState().soundEnabled);
-      } else if (robotTrack === 'figure8' && Math.abs(s.z) < 0.35 && s.prevX < 0 && s.x >= 0 && s.elapsed > 2) {
+      } else if (robotTrack === 'figure8' && Math.abs(s.z) < 0.65 && s.prevX < 0 && s.x >= 0 && s.elapsed > 2) {
         s.laps += 1;
         playLabSound('correct', useLabStore.getState().soundEnabled);
       }
@@ -593,8 +600,8 @@ export const RobotArena: React.FC = () => {
       carGroupRef.current.rotation.y = s.heading;
     }
     if (bodyTiltRef.current) {
-      const targetPitch = Math.max(-0.08, Math.min(0.08, -accel * 0.008 + (braking ? 0.05 : 0)));
-      const targetRoll = Math.max(-0.09, Math.min(0.09, -omega * 0.032));
+      const targetPitch = Math.max(-0.08, Math.min(0.08, -accel * 0.006 + (braking ? 0.05 : 0)));
+      const targetRoll = Math.max(-0.09, Math.min(0.09, -omega * 0.026));
       bodyTiltRef.current.rotation.x = THREE.MathUtils.lerp(bodyTiltRef.current.rotation.x, targetPitch, 0.16);
       bodyTiltRef.current.rotation.z = THREE.MathUtils.lerp(bodyTiltRef.current.rotation.z, targetRoll, 0.16);
     }
@@ -628,36 +635,44 @@ export const RobotArena: React.FC = () => {
 
   return (
     <group>
-      {/* 1. 実験台（木製ワークベンチ天板＋アルミ縁＋脚）の上に敷いた実寸テストアリーナマット */}
+      {/* 1. 実験台（大型木製ワークベンチ天板＋アルミ縁＋脚）の上に敷いた実寸テストアリーナマット */}
       <group position={[0, ARENA_Y, 0]}>
-        {/* テストコースマット */}
+        {/* テストコースマット (18.4 × 13.0 = 約120×85cm) */}
         <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
           <planeGeometry args={[ARENA_W, ARENA_D]} />
           <meshStandardMaterial map={arenaTex} roughness={0.78} metalness={0.05} />
         </mesh>
         {/* 実験台木製天板 */}
-        <mesh position={[0, -0.26, 0]} receiveShadow>
-          <boxGeometry args={[ARENA_W + 2.4, 0.48, ARENA_D + 2.0]} />
+        <mesh position={[0, -0.32, 0]} receiveShadow>
+          <boxGeometry args={[ARENA_W + 2.8, 0.6, ARENA_D + 2.4]} />
           <meshStandardMaterial color="#8B6843" roughness={0.68} metalness={0.04} />
         </mesh>
-        {/* アルミ保護フレーム */}
-        <mesh position={[0, -0.26, ARENA_D / 2 + 1.05]}>
-          <boxGeometry args={[ARENA_W + 2.55, 0.52, 0.14]} />
+        {/* アルミ保護フレーム（4辺すべて） */}
+        <mesh position={[0, -0.32, ARENA_D / 2 + 1.26]}>
+          <boxGeometry args={[ARENA_W + 2.96, 0.66, 0.16]} />
           <meshStandardMaterial color="#1E293B" roughness={0.45} metalness={0.55} />
         </mesh>
-        <mesh position={[0, -0.26, -(ARENA_D / 2 + 1.05)]}>
-          <boxGeometry args={[ARENA_W + 2.55, 0.52, 0.14]} />
+        <mesh position={[0, -0.32, -(ARENA_D / 2 + 1.26)]}>
+          <boxGeometry args={[ARENA_W + 2.96, 0.66, 0.16]} />
+          <meshStandardMaterial color="#1E293B" roughness={0.45} metalness={0.55} />
+        </mesh>
+        <mesh position={[-(ARENA_W / 2 + 1.46), -0.32, 0]}>
+          <boxGeometry args={[0.16, 0.66, ARENA_D + 2.68]} />
+          <meshStandardMaterial color="#1E293B" roughness={0.45} metalness={0.55} />
+        </mesh>
+        <mesh position={[ARENA_W / 2 + 1.46, -0.32, 0]}>
+          <boxGeometry args={[0.16, 0.66, ARENA_D + 2.68]} />
           <meshStandardMaterial color="#1E293B" roughness={0.45} metalness={0.55} />
         </mesh>
         {/* 実験台スチール脚 */}
         {[
-          [-4.8, -3.5, -3.5],
-          [4.8, -3.5, -3.5],
-          [-4.8, -3.5, 3.5],
-          [4.8, -3.5, 3.5],
+          [-(ARENA_W / 2 + 0.6), -4.1, -(ARENA_D / 2 + 0.5)],
+          [ARENA_W / 2 + 0.6, -4.1, -(ARENA_D / 2 + 0.5)],
+          [-(ARENA_W / 2 + 0.6), -4.1, ARENA_D / 2 + 0.5],
+          [ARENA_W / 2 + 0.6, -4.1, ARENA_D / 2 + 0.5],
         ].map(([lx, ly, lz], i) => (
           <mesh key={i} position={[lx, ly, lz]}>
-            <boxGeometry args={[0.42, 6.2, 0.42]} />
+            <boxGeometry args={[0.62, 7.2, 0.62]} />
             <meshStandardMaterial color="#1E293B" roughness={0.45} metalness={0.65} />
           </mesh>
         ))}
@@ -678,15 +693,15 @@ export const RobotArena: React.FC = () => {
       {/* 2. 障害物パイロン */}
       {activeObstacles.map((ob, idx) => (
         <group key={idx} position={[ob.x, ARENA_Y, ob.z]}>
-          <mesh position={[0, 0.42, 0]} castShadow>
-            <cylinderGeometry args={[ob.r * 0.68, ob.r, 0.84, 20]} />
+          <mesh position={[0, 0.48, 0]} castShadow>
+            <cylinderGeometry args={[ob.r * 0.65, ob.r, 0.96, 20]} />
             <meshStandardMaterial color="#F97316" roughness={0.4} />
           </mesh>
-          <mesh position={[0, 0.48, 0]}>
-            <cylinderGeometry args={[ob.r * 0.84, ob.r * 0.9, 0.15, 20]} />
+          <mesh position={[0, 0.55, 0]}>
+            <cylinderGeometry args={[ob.r * 0.84, ob.r * 0.9, 0.16, 20]} />
             <meshStandardMaterial color="#F8FAFC" roughness={0.35} />
           </mesh>
-          <Html position={[0, 1.05, 0]} center distanceFactor={11} zIndexRange={[10, 0]} style={{ pointerEvents: 'none' }}>
+          <Html position={[0, 1.18, 0]} center distanceFactor={14} zIndexRange={[10, 0]} style={{ pointerEvents: 'none' }}>
             <div className="whitespace-nowrap rounded bg-orange-500/90 px-1.5 py-0.5 text-[10px] font-extrabold text-slate-950">
               障害物
             </div>
@@ -704,10 +719,10 @@ export const RobotArena: React.FC = () => {
               ref={(el) => {
                 aiBallsRef.current[c] = el;
               }}
-              position={[0, ARENA_Y + 0.36, 2.3]}
+              position={[0, ARENA_Y + 0.42, 4.6]}
               castShadow
             >
-              <sphereGeometry args={[isTarget ? 0.36 : 0.27, 22, 22]} />
+              <sphereGeometry args={[isTarget ? 0.42 : 0.32, 22, 22]} />
               <meshStandardMaterial
                 color={AI_COLOR_META[c].hex}
                 emissive={AI_COLOR_META[c].hex}
@@ -717,8 +732,8 @@ export const RobotArena: React.FC = () => {
             </mesh>
           );
         })}
-      <mesh ref={lockRingRef} position={[0, ARENA_Y + 0.06, 2.3]} rotation={[-Math.PI / 2, 0, 0]} visible={false}>
-        <ringGeometry args={[0.48, 0.62, 6]} />
+      <mesh ref={lockRingRef} position={[0, ARENA_Y + 0.06, 4.6]} rotation={[-Math.PI / 2, 0, 0]} visible={false}>
+        <ringGeometry args={[0.56, 0.72, 6]} />
         <meshBasicMaterial color={AI_COLOR_META[robotAiTargetColor].hex} transparent opacity={0.85} side={THREE.DoubleSide} />
       </mesh>
 

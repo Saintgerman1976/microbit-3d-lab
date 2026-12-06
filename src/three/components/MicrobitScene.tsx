@@ -95,7 +95,7 @@ const CameraController: React.FC = () => {
       enableDamping
       dampingFactor={0.07}
       minDistance={2.6}
-      maxDistance={24}
+      maxDistance={42}
       autoRotate={autoRotate}
       autoRotateSpeed={1.6}
       onStart={() => {
@@ -122,7 +122,7 @@ export const MicrobitScene: React.FC = () => {
         dpr={[1, 1.5]}
         resize={{ scroll: false, debounce: { scroll: 50, resize: 0 } }}
         style={{ width: '100%', height: '100%', display: 'block' }}
-        camera={{ position: [1.8, 3.4, 11.4], fov: 42, near: 0.1, far: 120 }}
+        camera={{ position: [1.8, 3.4, 11.4], fov: 42, near: 0.1, far: 160 }}
         gl={{
           antialias: true,
           powerPreference: 'high-performance',
@@ -140,17 +140,17 @@ export const MicrobitScene: React.FC = () => {
         <ambientLight intensity={0.48} />
         <hemisphereLight args={['#dceafe', '#1e293b', 0.58]} />
         <directionalLight
-          position={[7, 11, 8]}
+          position={[9, 15, 10]}
           intensity={1.55}
           castShadow
           shadow-mapSize-width={1024}
           shadow-mapSize-height={1024}
           shadow-camera-near={1}
-          shadow-camera-far={32}
-          shadow-camera-left={-11}
-          shadow-camera-right={11}
-          shadow-camera-top={11}
-          shadow-camera-bottom={-11}
+          shadow-camera-far={44}
+          shadow-camera-left={-15}
+          shadow-camera-right={15}
+          shadow-camera-top={15}
+          shadow-camera-bottom={-15}
         />
         <directionalLight position={[-7, 3, -8]} intensity={0.9} color="#bae6fd" />
         <pointLight position={[0, 5, -5]} intensity={0.7} color="#fef3c7" />
